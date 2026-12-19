@@ -1,6 +1,6 @@
 "use client";
 
-import { useMotionValueEvent, useScroll } from "framer-motion";
+import { motion, useMotionValueEvent, useScroll, useTransform, type MotionStyle, type MotionValue } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -15,6 +15,25 @@ const chapters = [
 ];
 
 const desktopJourney = "(min-width: 1000px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)";
+
+function CampaignFrame({ image, position, current, progress }: {
+  image: string;
+  position: number;
+  current: boolean;
+  progress: MotionValue<number>;
+}) {
+  const distance = useTransform(progress, (value) => value * (chapters.length - 1) - position);
+  const opacity = useTransform(distance, [-1, 0, 1], [0, 1, 0]);
+  const shift = useTransform(distance, [-1, 0, 1], ["9%", "0%", "-9%"]);
+  return (
+    <motion.div
+      className={`campaign-frame${current ? " is-current" : ""}`}
+      style={{ "--scene-opacity": opacity, "--scene-shift": shift } as MotionStyle}
+    >
+      <Image src={image} alt="" fill sizes="100vw" preload={position === 0} />
+    </motion.div>
+  );
+}
 
 export function CampaignHero() {
   const { categories } = useStore();
@@ -60,9 +79,7 @@ export function CampaignHero() {
             if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(point.clientY - start.y)) select(index + (dx < 0 ? 1 : -1));
           }}>
           {chapters.map((item, position) => (
-            <div className={`campaign-frame${position === index ? " is-current" : ""}`} key={item.image}>
-              <Image src={item.image} alt="" fill sizes="100vw" preload={position === 0} />
-            </div>
+            <CampaignFrame key={item.image} image={item.image} position={position} current={position === index} progress={scrollYProgress} />
           ))}
         </div>
         <div className="campaign-information">
