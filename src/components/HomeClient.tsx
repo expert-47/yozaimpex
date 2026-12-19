@@ -13,7 +13,7 @@ import {
   type MotionValue,
 } from "framer-motion";
 import Link from "next/link";
-import Image from "next/image";
+import { CampaignHero } from "@/components/CampaignHero";
 import {
   useEffect,
   useMemo,
@@ -193,10 +193,6 @@ const SPOTLIGHT_COLORS = [
 export function HomeClient() {
   const { products, categories, siteContent } = useStore();
   const reduced = useReducedMotion();
-  const [campaign, setCampaign] = useState<"Football" | "Running">("Football");
-  const footballCampaign = campaign === "Football";
-  const [detail, setDetail] = useState(false);
-  const showFootballDetail = footballCampaign && detail;
   const { scrollY } = useScroll();
   const marqueeX = useTransform(scrollY, (v) => -((v * 0.5) % 1200));
 
@@ -345,45 +341,7 @@ export function HomeClient() {
   return (
     <>
       <PageSeoSync pageKey="home" />
-      <header className={`campaign-hero${footballCampaign ? " campaign-football" : ""}${showFootballDetail ? " campaign-detail" : ""}`} id="hero" aria-labelledby="campaign-title">
-        <div className="campaign-media" key={campaign} aria-hidden="true">
-          {footballCampaign ? (
-            <Image src="/yoza-football-campaign.jpg" alt="" fill preload sizes="100vw" />
-          ) : (
-            <SmartImage imageIndexOrId="photo-1552674605-db6ffd4facb5" width={1600} />
-          )}
-        </div>
-        {footballCampaign && <div className="campaign-field-lines" aria-hidden="true">
-          <svg viewBox="0 0 420 420" fill="none">
-            <circle cx="210" cy="210" r="147" stroke="currentColor" strokeDasharray="2 9" />
-            <path className="campaign-field-trace" pathLength="1" d="M 210 42 A 168 168 0 1 1 42 210 M 190 210 H 230 M 210 190 V 230" stroke="currentColor" />
-          </svg>
-        </div>}
-        <div className="campaign-content" key={`copy-${campaign}`} aria-live="polite">
-          <p className="campaign-label"><span aria-hidden="true" /> THE {campaign.toUpperCase()} EDIT</p>
-          <h1 id="campaign-title" className="d">
-            <span><span>{footballCampaign ? siteContent.heroTitleLine1 : "Find your"}</span></span>
-            <span><span>{footballCampaign ? siteContent.heroTitleLine2 : "Stride."}</span></span>
-          </h1>
-          <p className="campaign-copy">{footballCampaign ? siteContent.heroSubtitle : "Explore running gear for your next session, from the first warm-up to the final kilometre."}</p>
-          <div className="campaign-main-actions">
-          <Link className="campaign-shop" href={`/shop?cat=${campaign}`}>
-            Shop {campaign.toLowerCase()} <span aria-hidden="true">↗</span>
-          </Link>
-          {footballCampaign && <button type="button" className="campaign-inspect" aria-pressed={showFootballDetail} aria-controls="campaign-detail-note" onClick={() => setDetail((value) => !value)}>
-            <span aria-hidden="true">{showFootballDetail ? "−" : "+"}</span> {showFootballDetail ? "Back to the pitch" : "Look closer"}
-          </button>}
-          </div>
-          {footballCampaign && <p className="campaign-detail-note" id="campaign-detail-note" aria-live="polite">
-            {showFootballDetail && <> <strong>Design detail</strong> / A closer look at the panel pattern and textured finish in the concept artwork.</>}
-          </p>}
-        </div>
-        <div className="campaign-controls" role="group" aria-label="Choose a homepage campaign">
-          <button type="button" aria-pressed={footballCampaign} onClick={() => setCampaign("Football")}><small aria-hidden="true">01</small> Football</button>
-          <button type="button" aria-pressed={!footballCampaign} onClick={() => { setDetail(false); setCampaign("Running"); }}><small aria-hidden="true">02</small> Running</button>
-        </div>
-        <a className="campaign-next" href="#drop"><span aria-hidden="true">↓</span> Explore the drop</a>
-      </header>
+      <CampaignHero />
 
       <div className="mq" aria-hidden="true">
         <motion.div
