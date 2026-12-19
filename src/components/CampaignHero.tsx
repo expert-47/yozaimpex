@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useMotionValueEvent, useScroll, useTransform, type MotionStyle, type MotionValue } from "framer-motion";
+import { motion, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionStyle, type MotionValue } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -22,13 +22,13 @@ function CampaignFrame({ image, position, current, progress }: {
   current: boolean;
   progress: MotionValue<number>;
 }) {
-  const distance = useTransform(progress, (value) => value * (chapters.length - 1) - position);
-  const opacity = useTransform(distance, [-1, 0, 1], [0, 1, 0]);
-  const shift = useTransform(distance, [-1, 0, 1], ["9%", "0%", "-9%"]);
+  const pageTurn = useTransform(progress, (value) => Math.max(0, Math.min(1, value * (chapters.length - 1) - position)));
+  const angle = useTransform(pageTurn, [0, 1], ["0deg", "-95deg"]);
+  const shadow = useTransform(pageTurn, [0, 0.48, 1], [0, 0.48, 0.15]);
   return (
     <motion.div
       className={`campaign-frame${current ? " is-current" : ""}`}
-      style={{ "--scene-opacity": opacity, "--scene-shift": shift } as MotionStyle}
+      style={{ "--page-angle": angle, "--page-shadow": shadow, "--page-stack": chapters.length - position } as MotionStyle}
     >
       <Image src={image} alt="" fill sizes="100vw" preload={position === 0} />
     </motion.div>
@@ -45,7 +45,9 @@ export function CampaignHero() {
   const matchingCategory = categories.find((category) => category.active && chapter.matches.some((pattern) => pattern.test(category.name)));
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
 
-  useMotionValueEvent(scrollYProgress, "change", (value) => {
+  const pageProgress = useSpring(scrollYProgress, { stiffness: 100, damping: 28, mass: 0.7 });
+
+  useMotionValueEvent(pageProgress, "change", (value) => {
     if (window.matchMedia(desktopJourney).matches) {
       setIndex(Math.min(chapters.length - 1, Math.max(0, Math.round(value * (chapters.length - 1)))));
     }
@@ -79,7 +81,7 @@ export function CampaignHero() {
             if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(point.clientY - start.y)) select(index + (dx < 0 ? 1 : -1));
           }}>
           {chapters.map((item, position) => (
-            <CampaignFrame key={item.image} image={item.image} position={position} current={position === index} progress={scrollYProgress} />
+            <CampaignFrame key={item.image} image={item.image} position={position} current={position === index} progress={pageProgress} />
           ))}
         </div>
         <div className="campaign-information">

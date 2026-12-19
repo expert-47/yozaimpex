@@ -2242,7 +2242,7 @@ details.acc p {
   .campaign-chapter { animation: campaign-chapter-in .44s ease-out both; }
 }
 @media (min-width: 1000px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  .campaign-journey { min-height: 210svh; }
+  .campaign-journey { min-height: 250svh; }
   .campaign-stage { position: sticky; top: 0; height: 100svh; min-height: 0; }
 }
 @media (max-width: 699px) {
@@ -2255,8 +2255,24 @@ details.acc p {
   .campaign-chapters button { padding-inline: 8px; }
 }
 
-/* Desktop chapter images interpolate with scroll rather than switching at a threshold. */
+/* Desktop: each image is a leaf hinged along the left edge. */
 @media (min-width: 1000px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  .campaign-frame, .campaign-frame.is-current { opacity: var(--scene-opacity, 0); transition: none; }
-  .campaign-frame img { transform: scale(1.12) translateX(var(--scene-shift, 0%)); }
+  .campaign-frames { perspective: 1500px; perspective-origin: 35% 50%; }
+  .campaign-frame, .campaign-frame.is-current {
+    z-index: var(--page-stack);
+    opacity: 1;
+    transition: none;
+    background: #10131c;
+    transform: rotateY(var(--page-angle, 0deg));
+    transform-origin: left center;
+    backface-visibility: hidden;
+  }
+  .campaign-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #0a1126, transparent 45%, #090f20 99%);
+    opacity: var(--page-shadow, 0);
+    pointer-events: none;
+  }
 }
