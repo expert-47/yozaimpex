@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
-import { ProductGallery } from "@/components/ProductGallery";
-import { MagneticButton } from "@/components/MotionPrimitives";
+import { MagneticButton, SmartImage } from "@/components/MotionPrimitives";
 import { ProductCard } from "@/components/ProductCard";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
@@ -90,12 +89,30 @@ export function ProductDetailClient({
 
   const thumbnails = useMemo(() => {
     if (!product) return [];
-    const urls = [...new Set([product.imageUrl, ...(product.galleryUrls ?? []), product.hoverImageUrl].filter((url): url is string => Boolean(url?.trim())))];
-    return urls.length
-      ? urls.map((url) => ({ url, imageIndex: product.imageIndex }))
-      : [{ imageIndex: product.imageIndex }];
+    if (product.galleryUrls && product.galleryUrls.length > 0) {
+      return product.galleryUrls.map((url, idx) => ({
+        url,
+        imageIndex: product.imageIndex + idx,
+      }));
+    }
+    if (product.imageUrl) {
+      return [
+        { url: product.imageUrl, imageIndex: product.imageIndex },
+        {
+          url: product.hoverImageUrl || product.imageUrl,
+          imageIndex: product.imageIndex + 3,
+        },
+        { url: undefined, imageIndex: product.imageIndex + 5 },
+      ];
+    }
+    return [
+      { url: undefined, imageIndex: product.imageIndex },
+      { url: undefined, imageIndex: product.imageIndex + 3 },
+      { url: undefined, imageIndex: product.imageIndex + 5 },
+    ];
   }, [product]);
 
+  const [activeThumbIdx, setActiveThumbIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState(0);
   const [selectedSize, setSelectedSize] = useState("M");
   const [qty, setQty] = useState(1);
@@ -184,11 +201,57 @@ export function ProductDetailClient({
     );
   }
 
+  const activeThumb = thumbnails[activeThumbIdx] ?? {
+    url: product.imageUrl,
+    imageIndex: product.imageIndex,
+  };
+
   return (
-    <main className="editorial-detail">
-      <div id="pd" style={{ padding: "120px 5vw 0" }}>
+    <main>
+      <div id="pd" style={{ padding: "130px 5vw 0" }}>
         <div className="sp" style={{ padding: 0, alignItems: "start" }}>
-          <ProductGallery key={product.id} name={product.name} images={thumbnails} />
+          <div>
+            <div className="bi bi-tall" id="mi">
+              <SmartImage
+                src={activeThumb.url}
+                imageIndexOrId={activeThumb.imageIndex}
+                alt={product.name}
+                width={1000}
+                priority
+              />
+            </div>
+            <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
+              {thumbnails.map((thumb, idx) => (
+                <button
+                  key={`${thumb.imageIndex}-${idx}`}
+                  type="button"
+                  aria-label={`View image ${idx + 1}`}
+                  onClick={() => setActiveThumbIdx(idx)}
+                  style={{
+                    width: 88,
+                    height: 88,
+                    borderRadius: 14,
+                    border:
+                      activeThumbIdx === idx
+                        ? "2.5px solid var(--bone)"
+                        : "2px solid #cfcabd",
+                    padding: 0,
+                    overflow: "hidden",
+                    cursor: "pointer",
+                    position: "relative",
+                    background: "#2D4BFF",
+                  }}
+                >
+                  <SmartImage
+                    src={thumb.url}
+                    imageIndexOrId={thumb.imageIndex}
+                    alt=""
+                    width={300}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div>
             <p className="mut" style={{ margin: 0 }}>
