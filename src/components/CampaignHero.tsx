@@ -15,6 +15,24 @@ const sports = [
 export function CampaignHero() {
   const { categories } = useStore();
   const gallery = useRef<HTMLDivElement>(null);
+  const film = useRef<HTMLVideoElement>(null);
+  const [showFilm, setShowFilm] = useState(false);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncPreference = () => setShowFilm(!preference.matches);
+    syncPreference();
+    preference.addEventListener("change", syncPreference);
+    return () => preference.removeEventListener("change", syncPreference);
+  }, []);
+
+  function toggleFilm() {
+    const video = film.current;
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => setPlaying(false));
+    else video.pause();
+  }
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
@@ -34,12 +52,26 @@ export function CampaignHero() {
     <header className="campaign-journey" id="hero" aria-labelledby="campaign-title">
       <div className="campaign-stage">
         <Image className="campaign-cover" src="/hero-all-sports.jpg" alt="" fill sizes="100vw" preload />
+        {showFilm && <video
+          ref={film}
+          className="campaign-film"
+          src="/yoza-campaign.mp4"
+          poster="/hero-all-sports.jpg"
+          autoPlay muted loop playsInline
+          aria-hidden="true"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onError={() => { setPlaying(false); setShowFilm(false); }}
+        />}
         <div className="campaign-information">
           <p className="campaign-eyebrow">YOZA IMPEX / MULTISPORT EQUIPMENT</p>
           <h1 id="campaign-title" className="d">Gear for<br />every game.</h1>
           <p className="campaign-intro">From the pitch to the court, find equipment for the sport you play.</p>
           <Link href="/shop" className="campaign-primary">Shop all gear <span aria-hidden="true">↗</span></Link>
         </div>
+        {showFilm && <button className="campaign-film-control" type="button" onClick={toggleFilm}>
+          <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span> {playing ? "Pause film" : "Play film"}
+        </button>}
       </div>
       <section className="campaign-gallery" aria-labelledby="campaign-gallery-title">
         <div className="campaign-gallery-heading">
