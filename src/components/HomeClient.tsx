@@ -193,6 +193,8 @@ const SPOTLIGHT_COLORS = [
 export function HomeClient() {
   const { products, categories, siteContent } = useStore();
   const reduced = useReducedMotion();
+  const [campaign, setCampaign] = useState<"Football" | "Running">("Football");
+  const footballCampaign = campaign === "Football";
   const { scrollY } = useScroll();
   const marqueeX = useTransform(scrollY, (v) => -((v * 0.5) % 1200));
 
@@ -342,19 +344,27 @@ export function HomeClient() {
     <>
       <PageSeoSync pageKey="home" />
       <header className="campaign-hero" id="hero" aria-labelledby="campaign-title">
-        <div className="campaign-media" aria-hidden="true">
-          <Image src="/yoza-football-campaign.jpg" alt="" fill preload sizes="100vw" />
+        <div className="campaign-media" key={campaign} aria-hidden="true">
+          {footballCampaign ? (
+            <Image src="/yoza-football-campaign.jpg" alt="" fill preload sizes="100vw" />
+          ) : (
+            <SmartImage imageIndexOrId="photo-1552674605-db6ffd4facb5" width={1600} />
+          )}
         </div>
-        <div className="campaign-content">
-          <p className="campaign-label"><span aria-hidden="true" /> THE FOOTBALL EDIT</p>
+        <div className="campaign-content" key={`copy-${campaign}`} aria-live="polite">
+          <p className="campaign-label"><span aria-hidden="true" /> THE {campaign.toUpperCase()} EDIT</p>
           <h1 id="campaign-title" className="d">
-            <span><span>{siteContent.heroTitleLine1}</span></span>
-            <span><span>{siteContent.heroTitleLine2}</span></span>
+            <span><span>{footballCampaign ? siteContent.heroTitleLine1 : "Find your"}</span></span>
+            <span><span>{footballCampaign ? siteContent.heroTitleLine2 : "Stride."}</span></span>
           </h1>
-          <p className="campaign-copy">{siteContent.heroSubtitle}</p>
-          <Link className="campaign-shop" href="/shop?cat=Football">
-            Shop football <span aria-hidden="true">↗</span>
+          <p className="campaign-copy">{footballCampaign ? siteContent.heroSubtitle : "Explore running gear for your next session, from the first warm-up to the final kilometre."}</p>
+          <Link className="campaign-shop" href={`/shop?cat=${campaign}`}>
+            Shop {campaign.toLowerCase()} <span aria-hidden="true">↗</span>
           </Link>
+        </div>
+        <div className="campaign-controls" role="group" aria-label="Choose a homepage campaign">
+          <button type="button" aria-pressed={footballCampaign} onClick={() => setCampaign("Football")}><small aria-hidden="true">01</small> Football</button>
+          <button type="button" aria-pressed={!footballCampaign} onClick={() => setCampaign("Running")}><small aria-hidden="true">02</small> Running</button>
         </div>
         <a className="campaign-next" href="#drop"><span aria-hidden="true">↓</span> Explore the drop</a>
       </header>

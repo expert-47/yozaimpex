@@ -2259,3 +2259,18 @@ body:has(.campaign-hero) #drop { scroll-margin-top: 76px; }
   .campaign-hero::after { background: linear-gradient(0deg, #0a101afb 7%, #0a101ab0 49%, #0a101a18 79%, #0a101a40); }
   .campaign-hero h1 { font-size: clamp(3.5rem, 14vw, 6rem); }
 }
+
+.campaign-controls { position: absolute; z-index: 1; right: 6vw; bottom: 88px; display: flex; gap: 6px; }
+.campaign-controls button { min-height: 44px; padding: 8px 12px; color: #fff; border: 1px solid #ffffff66; background: #0d1322ca; cursor: pointer; font: 700 .85rem var(--font-barlow), system-ui, sans-serif; }
+.campaign-controls small { margin-right: 4px; font-weight: 600; }
+.campaign-controls button[aria-pressed="true"] { background: var(--volt); border-color: var(--volt); color: #111; }
+.campaign-controls button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+@keyframes campaign-scene-in { from { opacity: .2; } to { opacity: 1; } }
+@keyframes campaign-copy-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: no-preference) {
+  .campaign-media { animation: campaign-scene-in .65s ease-out both; }
+  .campaign-copy, .campaign-shop { animation: campaign-copy-in .43s .19s ease-out both; }
+}
+@media (max-width: 940px) {
+  .campaign-controls { position: static; justify-self: start; margin-top: 14px; }
+}
