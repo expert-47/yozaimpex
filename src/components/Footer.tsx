@@ -1,0 +1,179 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { BrandLogo } from "@/components/BrandLogo";
+import { MagneticButton } from "@/components/MotionPrimitives";
+import { SocialLinks } from "@/components/SocialIcons";
+import { useStore } from "@/context/StoreContext";
+
+export function Footer() {
+  const { showToast, categories, siteContent } = useStore();
+  const pathname = usePathname();
+  const [email, setEmail] = useState("");
+
+  if (pathname?.startsWith("/admin")) {
+    return null;
+  }
+
+  const handleSubscribe = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    showToast("Thanks for subscribing ✓");
+    setEmail("");
+  };
+
+  return (
+    <footer className="ft">
+      <div className="nl">
+        <div>
+          <h2 className="d">Join the squad</h2>
+          <p className="mut">
+            Early access to every drop. Get 10% off your first order.
+          </p>
+        </div>
+        <form onSubmit={handleSubscribe}>
+          <label htmlFor="fe" style={{ position: "absolute", left: -9999 }}>
+            Email
+          </label>
+          <input
+            id="fe"
+            type="email"
+            required
+            placeholder="Email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <MagneticButton type="submit" className="btn" style={{ border: 0 }}>
+            Subscribe
+          </MagneticButton>
+        </form>
+      </div>
+
+      <div className="fg">
+        <div>
+          <BrandLogo variant="dark" size="lg" />
+          <p className="mut" style={{ maxWidth: 320, marginTop: 14 }}>
+            {siteContent.tagline}
+          </p>
+          <SocialLinks />
+          <p className="mut" style={{ fontSize: 14, marginTop: 20 }}>
+            {siteContent.contactEmail}
+            <br />
+            {siteContent.contactPhone}
+            <br />
+            {siteContent.contactHours}
+          </p>
+        </div>
+
+        <div>
+          <h3>SHOP</h3>
+          <ul>
+            <li>
+              <Link href="/shop">All products</Link>
+            </li>
+            {categories
+              .filter((c) => c.active)
+              .slice(0, 6)
+              .map((cat) => (
+                <li key={cat.id}>
+                  <Link href={`/shop?cat=${encodeURIComponent(cat.name)}`}>
+                    {cat.name}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </div>
+
+        <div>
+          <h3>HELP</h3>
+          <ul>
+            <li>
+              <Link href="/shipping-returns">Shipping &amp; returns</Link>
+            </li>
+            <li>
+              <Link href="/faq">FAQ</Link>
+            </li>
+            <li>
+              <Link href="/contact">Contact us</Link>
+            </li>
+            <li>
+              <Link href="/login">Track order</Link>
+            </li>
+            <li>
+              <Link href="/faq">Size guide</Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>COMPANY</h3>
+          <ul>
+            <li>
+              <Link href="/about">About us</Link>
+            </li>
+            <li>
+              <Link href="/collections">Collections</Link>
+            </li>
+            <li>
+              <Link href="/blog">Journal / Blog</Link>
+            </li>
+            <li>
+              <Link href="/login">My account</Link>
+            </li>
+            <li>
+              <Link href="/cart">Cart</Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3>LEGAL</h3>
+          <ul>
+            <li>
+              <Link href="/privacy">Privacy policy</Link>
+            </li>
+            <li>
+              <Link href="/terms">Terms &amp; conditions</Link>
+            </li>
+            <li>
+              <Link href="/shipping-returns">Shipping &amp; returns</Link>
+            </li>
+            <li>
+              <Link href="/adminlogin">Admin portal</Link>
+            </li>
+          </ul>
+          <h3 style={{ marginTop: 24 }}>WE ACCEPT</h3>
+          <div className="pay">
+            <span>VISA</span>
+            <span>MASTERCARD</span>
+            <span>PAYPAL</span>
+            <span>COD</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="fb">
+        <span className="mut">© 2026 Yozaimpex. All rights reserved.</span>
+        <nav>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/shipping-returns">Returns</Link>
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
+            Back to top ↑
+          </a>
+        </nav>
+      </div>
+
+      <div className="d wm" aria-hidden="true">
+        Yozaimpex
+      </div>
+    </footer>
+  );
+}
