@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { PageSeoSync } from "@/components/PageSeoSync";
-import { SmartImage } from "@/components/MotionPrimitives";
+import { SportLookbook, StoreScrollProgress } from "@/components/SportLookbook";
 import { ProductCard } from "@/components/ProductCard";
 import { useStore } from "@/context/StoreContext";
 
@@ -13,6 +13,7 @@ export function HomeClient() {
   return (
     <main className="editorial-home">
       <PageSeoSync pageKey="home" />
+      <StoreScrollProgress />
       <section className="editorial-hero" aria-labelledby="home-title">
         <div className="editorial-intro">
           <p className="editorial-kicker">Yoza Impex / Performance essentials</p>
@@ -29,22 +30,12 @@ export function HomeClient() {
         </div>
       </section>
 
-      <section id="shop-by-sport" className="editorial-section" aria-labelledby="sports-title">
-        <header className="editorial-heading">
-          <div><p className="editorial-kicker">Find your game</p><h2 id="sports-title">Shop by sport</h2></div>
-          <Link href="/collections">All collections ↗</Link>
-        </header>
-        <div className="editorial-categories">
-          {categories.filter((category) => category.active).slice(0, 3).map((category) => (
-            <Link key={category.id} href={`/shop?cat=${encodeURIComponent(category.name)}`} className="editorial-category">
-              <div className="editorial-category-image">
-                <SmartImage key={category.imageUrl} src={category.imageUrl} imageIndexOrId={category.imageIndex} width={640} />
-              </div>
-              <span>{category.name}<span aria-hidden>↗</span></span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      <div className="sport-index" aria-label="Browse sports">
+        {categories.filter((category) => category.active).map((category) => (
+          <Link key={category.id} href={`/shop?cat=${encodeURIComponent(category.name)}`}>{category.name} <span aria-hidden>↗</span></Link>
+        ))}
+      </div>
+      <div id="shop-by-sport"><SportLookbook categories={categories.filter((category) => category.active)} /></div>
 
       <section className="editorial-section" aria-labelledby="featured-title">
         <header className="editorial-heading">
