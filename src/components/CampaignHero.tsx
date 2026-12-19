@@ -23,12 +23,12 @@ function CampaignFrame({ image, position, current, progress }: {
   progress: MotionValue<number>;
 }) {
   const pageTurn = useTransform(progress, (value) => Math.max(0, Math.min(1, value * (chapters.length - 1) - position)));
-  const angle = useTransform(pageTurn, [0, 1], ["0deg", "-95deg"]);
-  const shadow = useTransform(pageTurn, [0, 0.48, 1], [0, 0.48, 0.15]);
+  const edge = useTransform(pageTurn, (value) => `${(1 - value) * 100}%`);
+  const shadow = useTransform(pageTurn, [0, 0.16, 0.84, 1], [0, 0.55, 0.55, 0]);
   return (
     <motion.div
       className={`campaign-frame${current ? " is-current" : ""}`}
-      style={{ "--page-angle": angle, "--page-shadow": shadow, "--page-stack": chapters.length - position } as MotionStyle}
+      style={{ "--page-edge": edge, "--page-shadow": shadow, "--page-stack": chapters.length - position } as MotionStyle}
     >
       <Image src={image} alt="" fill sizes="100vw" preload={position === 0} />
     </motion.div>

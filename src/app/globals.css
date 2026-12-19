@@ -2255,23 +2255,23 @@ details.acc p {
   .campaign-chapters button { padding-inline: 8px; }
 }
 
-/* Desktop: each image is a leaf hinged along the left edge. */
+/* Flat page reveal: keep artwork at a fixed scale and move only the page edge. */
 @media (min-width: 1000px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  .campaign-frames { perspective: 1500px; perspective-origin: 35% 50%; }
   .campaign-frame, .campaign-frame.is-current {
     z-index: var(--page-stack);
     opacity: 1;
     transition: none;
     background: #10131c;
-    transform: rotateY(var(--page-angle, 0deg));
-    transform-origin: left center;
-    backface-visibility: hidden;
+    clip-path: polygon(0 0, var(--page-edge, 100%) 0, var(--page-edge, 100%) 100%, 0 100%);
   }
   .campaign-frame::after {
     content: "";
     position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, #0a1126, transparent 45%, #090f20 99%);
+    inset-block: 0;
+    left: var(--page-edge, 100%);
+    width: clamp(14px, 3vw, 48px);
+    translate: -100% 0;
+    background: linear-gradient(90deg, transparent, #070b19 94%, #ffffff75);
     opacity: var(--page-shadow, 0);
     pointer-events: none;
   }
