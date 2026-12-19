@@ -2211,68 +2211,48 @@ details.acc p {
   }
 }
 
-/* Multi-sport homepage campaign */
-.campaign-stage { position: relative; isolation: isolate; display: grid; align-content: end; min-height: min(850px, max(640px, 91svh)); padding: 110px 6vw 28px; color: #fff; background: #10131c; }
+/* Homepage campaign: one message, shopper-controlled photography. */
+.campaign-stage { position: relative; isolation: isolate; display: grid; align-content: end; gap: 42px; min-height: clamp(610px, 82svh, 840px); padding: 110px clamp(20px, 6vw, 108px) 24px; color: #fff; background: #10131c; }
 .campaign-frames, .campaign-frame { position: absolute; inset: 0; overflow: hidden; }
 .campaign-frames { z-index: -2; touch-action: pan-y; }
 .campaign-frame { opacity: 0; }
 .campaign-frame.is-current { opacity: 1; }
 .campaign-frame img { object-fit: cover; object-position: 72% center; }
-.campaign-stage::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(90deg,#0b1019f5,#0b1019c2 33%,transparent 76%), linear-gradient(0deg,#0b1019ec,transparent 40%); }
-.campaign-information { max-width: 43rem; margin-bottom: clamp(24px, 5vh, 66px); pointer-events: none; }
+.campaign-stage::after { content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: linear-gradient(90deg,#0b1019ed,#0b1019ad 33%,transparent 78%), linear-gradient(0deg,#0b1019ec,transparent 45%); }
+.campaign-information { max-width: 44rem; pointer-events: none; }
 .campaign-information a { pointer-events: auto; }
-.campaign-eyebrow { color: var(--volt); text-transform: uppercase; font-size: .8rem; font-weight: 800; letter-spacing: .15em; }
-.campaign-chapter h1 { font-size: clamp(3.25rem, 8vw, 8.25rem); line-height: .88; letter-spacing: -.06em; }
-.campaign-chapter p:last-child { max-width: 42ch; font-size: clamp(1rem, 1.6vw, 1.2rem); }
-.campaign-links, .campaign-chapters, .campaign-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.campaign-primary, .campaign-secondary { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; font-weight: 800; }
+.campaign-eyebrow { color: var(--volt); text-transform: uppercase; font-size: .75rem; font-weight: 800; letter-spacing: .16em; }
+.campaign-information h1 { font-size: clamp(3.3rem, 8vw, 8rem); line-height: .88; letter-spacing: -.055em; }
+.campaign-intro { max-width: 34ch; font-size: clamp(1rem, 1.6vw, 1.2rem); color: #e4e8ef; }
+.campaign-links, .campaign-chapters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.campaign-primary, .campaign-secondary { display: inline-flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 16px; font-weight: 800; }
 .campaign-primary { background: var(--volt); color: #10131c; }
 .campaign-secondary { border: 1px solid #ffffff80; background: #10131c90; }
-.campaign-navigation { justify-content: space-between; padding-top: 12px; border-top: 1px solid #ffffff66; }
-.campaign-chapters button { min-height: 44px; padding: 4px 12px; color: #fff; border: 1px solid #ffffff6b; background: #10131cbd; font: 700 .9rem var(--font-barlow), system-ui, sans-serif; cursor: pointer; }
-.campaign-chapters button[aria-pressed="true"] { color: #10131c; background: var(--volt); border-color: var(--volt); }
+.campaign-navigation { display: grid; grid-template-columns: minmax(180px, 1fr) auto auto; align-items: end; gap: 12px 24px; padding-top: 16px; border-top: 1px solid #ffffff55; }
+.campaign-caption p { margin: 0; }
+.campaign-caption p:first-child { font-weight: 800; }
+.campaign-caption p:last-child { margin-top: 4px; color: #d6dce6; font-size: .85rem; }
+.campaign-caption span { color: var(--volt); margin-right: 8px; font-variant-numeric: tabular-nums; }
+.campaign-chapters button { min-height: 44px; padding: 4px 2px; color: #fff; border: 0; border-bottom: 2px solid transparent; background: transparent; font: 700 .9rem var(--font-barlow), system-ui, sans-serif; cursor: pointer; }
+.campaign-chapters button:hover, .campaign-chapters button[aria-pressed="true"] { color: var(--volt); border-bottom-color: var(--volt); }
 .campaign-skip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; }
 .campaign-skip span { color: var(--volt); }
 .campaign-journey :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 #sports { scroll-margin-top: 72px; }
-@keyframes campaign-chapter-in { from { opacity: .35; transform: translateY(10px); } }
 @media (prefers-reduced-motion: no-preference) {
   html:has(.campaign-journey) { scroll-behavior: smooth; }
-  .campaign-frame { transition: opacity .5s ease-out; }
-  .campaign-chapter { animation: campaign-chapter-in .44s ease-out both; }
+  .campaign-frame { transition: opacity .32s ease; }
 }
-@media (min-width: 1000px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  .campaign-journey { min-height: 250svh; }
-  .campaign-stage { position: sticky; top: 0; height: 100svh; min-height: 0; }
+@media (max-width: 950px) {
+  .campaign-navigation { grid-template-columns: 1fr auto; }
+  .campaign-caption { grid-column: 1 / -1; }
 }
 @media (max-width: 699px) {
-  .campaign-stage { padding: clamp(225px, 57vw, 365px) 16px 18px; min-height: 0; }
-  .campaign-frames { inset: 56px 0 auto; height: clamp(255px, 63vw, 425px); }
+  .campaign-stage { padding: clamp(210px, 56vw, 350px) 16px 18px; min-height: 0; gap: 24px; }
+  .campaign-frames { inset: 56px 0 auto; height: clamp(240px, 65vw, 410px); }
   .campaign-frame img { object-position: 76% center; }
-  .campaign-stage::after { background: linear-gradient(0deg, #10131c 3%, transparent 43%); inset: 56px 0 auto; height: clamp(257px, 63vw, 427px); }
-  .campaign-information { min-height: 220px; }
-  .campaign-chapter h1 { font-size: clamp(2.85rem, 10vw, 4.4rem); }
-  .campaign-chapters button { padding-inline: 8px; }
-}
-
-/* Flat page reveal: keep artwork at a fixed scale and move only the page edge. */
-@media (min-width: 1000px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
-  .campaign-frame, .campaign-frame.is-current {
-    z-index: var(--page-stack);
-    opacity: 1;
-    transition: none;
-    background: #10131c;
-    clip-path: polygon(0 0, var(--page-edge, 100%) 0, var(--page-edge, 100%) 100%, 0 100%);
-  }
-  .campaign-frame::after {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    left: var(--page-edge, 100%);
-    width: clamp(14px, 3vw, 48px);
-    translate: -100% 0;
-    background: linear-gradient(90deg, transparent, #070b19 94%, #ffffff75);
-    opacity: var(--page-shadow, 0);
-    pointer-events: none;
-  }
+  .campaign-stage::after { background: linear-gradient(0deg, #10131c 3%, transparent 52%); inset: 56px 0 auto; height: clamp(240px, 65vw, 410px); }
+  .campaign-information h1 { font-size: clamp(2.85rem, 11vw, 4.4rem); }
+  .campaign-navigation { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .campaign-caption { grid-column: auto; }
 }
