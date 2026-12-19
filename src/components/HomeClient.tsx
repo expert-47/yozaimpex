@@ -13,6 +13,7 @@ import {
   type MotionValue,
 } from "framer-motion";
 import Link from "next/link";
+import Image from "next/image";
 import {
   useEffect,
   useMemo,
@@ -21,7 +22,6 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import { BrandLogo } from "@/components/BrandLogo";
 import {
   MagneticLink,
   Reveal,
@@ -36,8 +36,6 @@ import {
   getGradientStyle,
 } from "@/data/catalog";
 import type { StoreProduct } from "@/types/store";
-
-let hasPlayedIntro = false;
 
 function TiltDropCard({
   product,
@@ -195,41 +193,7 @@ const SPOTLIGHT_COLORS = [
 export function HomeClient() {
   const { products, categories, siteContent } = useStore();
   const reduced = useReducedMotion();
-  const [showLoader, setShowLoader] = useState(() => !hasPlayedIntro && !reduced);
-  const [loaderCount, setLoaderCount] = useState(0);
-  const [heroReady, setHeroReady] = useState(() => hasPlayedIntro || Boolean(reduced));
-
-  // Loader counter + wipe
-  const activeLoader = showLoader && !reduced;
-  const isHeroReady = heroReady || Boolean(reduced);
-
-  useEffect(() => {
-    if (reduced || hasPlayedIntro) {
-      hasPlayedIntro = true;
-      return;
-    }
-    const controls = animate(0, 100, {
-      duration: 1.0,
-      ease: "easeOut",
-      onUpdate: (val) => setLoaderCount(Math.round(val)),
-      onComplete: () => {
-        hasPlayedIntro = true;
-        setTimeout(() => {
-          setShowLoader(false);
-          setHeroReady(true);
-        }, 200);
-      },
-    });
-    return () => controls.stop();
-  }, [reduced]);
-
-  // Global scroll parallax & marquee
   const { scrollY } = useScroll();
-  const orbY = useTransform(scrollY, [0, 800], [0, 200]);
-  const orbScale = useTransform(scrollY, [0, 800], [1, 1.32]);
-  const h1Y = useTransform(scrollY, [0, 800], [0, -64]);
-  const hpY = useTransform(scrollY, [0, 800], [0, 96]);
-  const hpRotate = useTransform(scrollY, [0, 800], [0, 6.67]);
   const marqueeX = useTransform(scrollY, (v) => -((v * 0.5) % 1200));
 
   // Horizontal sports section
@@ -377,93 +341,22 @@ export function HomeClient() {
   return (
     <>
       <PageSeoSync pageKey="home" />
-      <AnimatePresence>
-        {activeLoader ? (
-          <motion.div
-            id="ld"
-            initial={{ y: 0 }}
-            exit={{ y: "-100%" }}
-            transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }}
-          >
-            <BrandLogo variant="dark" size="sm" />
-            <b className="d" id="lc">
-              {loaderCount}
-            </b>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      <header className="hero" id="hero">
-        <motion.div
-          className="orb"
-          id="orb"
-          aria-hidden="true"
-          style={reduced ? undefined : { y: orbY, scale: orbScale }}
-        />
-        <motion.div
-          className="hp"
-          style={reduced ? undefined : { y: hpY, rotate: hpRotate }}
-        >
-          <SmartImage
-            imageIndexOrId="photo-1461896836934-ffe607ba8211"
-            alt="Athlete sprinting"
-            width={900}
-            priority
-          />
-        </motion.div>
-
-        <motion.h1
-          className="d"
-          id="h1"
-          style={reduced ? undefined : { y: h1Y }}
-        >
-          {[siteContent.heroTitleLine1, siteContent.heroTitleLine2].map((line, i) => (
-            <span key={`${line}-${i}`} className="ln">
-              <motion.span
-                initial={reduced ? { y: 0 } : { y: "110%" }}
-                animate={isHeroReady ? { y: 0 } : { y: "110%" }}
-                transition={{
-                  duration: 1.1,
-                  ease: [0.16, 1, 0.3, 1],
-                  delay: i * 0.12,
-                }}
-              >
-                {line}
-              </motion.span>
-            </span>
-          ))}
-        </motion.h1>
-
-        <div className="hero-bot">
-          <p className="mut">{siteContent.heroSubtitle}</p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <MagneticLink href="#drop" className="btn">
-              Shop the drop
-            </MagneticLink>
-            <MagneticLink href="#sports" className="btn ghost">
-              Explore sports
-            </MagneticLink>
-          </div>
+      <header className="campaign-hero" id="hero" aria-labelledby="campaign-title">
+        <div className="campaign-media" aria-hidden="true">
+          <Image src="/yoza-football-campaign.jpg" alt="" fill preload sizes="100vw" />
         </div>
-
-        <svg className="badge" viewBox="0 0 100 100" aria-hidden="true">
-          <defs>
-            <path
-              id="badgeCircle"
-              d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"
-            />
-          </defs>
-          <text
-            fontSize="11"
-            fontWeight="700"
-            fill="#0E1116"
-            letterSpacing="3"
-          >
-            <textPath href="#badgeCircle">
-              NEW SEASON • NEW SEASON • NEW SEASON •
-            </textPath>
-          </text>
-        </svg>
+        <div className="campaign-content">
+          <p className="campaign-label"><span aria-hidden="true" /> THE FOOTBALL EDIT</p>
+          <h1 id="campaign-title" className="d">
+            <span><span>{siteContent.heroTitleLine1}</span></span>
+            <span><span>{siteContent.heroTitleLine2}</span></span>
+          </h1>
+          <p className="campaign-copy">{siteContent.heroSubtitle}</p>
+          <Link className="campaign-shop" href="/shop?cat=Football">
+            Shop football <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+        <a className="campaign-next" href="#drop"><span aria-hidden="true">↓</span> Explore the drop</a>
       </header>
 
       <div className="mq" aria-hidden="true">

@@ -2210,3 +2210,52 @@ details.acc p {
     padding: 20px 20px 48px;
   }
 }
+
+/* Homepage campaign prototype. Everything below the hero keeps its existing layout. */
+.campaign-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  min-height: clamp(610px, 91svh, 1020px);
+  overflow: hidden;
+  padding: 115px 6vw clamp(92px, 12vh, 124px);
+  color: #fff;
+  background: #10131c;
+}
+.campaign-media, .campaign-hero::after { position: absolute; inset: 0; }
+.campaign-media { z-index: -2; }
+.campaign-media img { object-fit: cover; object-position: 69% center; }
+.campaign-hero::after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, #0b1019ee 0%, #0b1019aa 35%, transparent 80%), linear-gradient(0deg, #0b1019bf, transparent 45%);
+}
+.campaign-content { max-width: 44rem; }
+.campaign-label { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-size: .8rem; font-weight: 800; letter-spacing: .18em; }
+.campaign-label > span { width: 9px; height: 9px; background: var(--volt); transform: rotate(45deg); }
+.campaign-hero h1 { font-size: clamp(4rem, 10vw, 10rem); line-height: .83; letter-spacing: -.065em; overflow-wrap: anywhere; }
+.campaign-hero h1 > span, .campaign-hero h1 > span > span { display: block; }
+.campaign-hero h1 > span { overflow: hidden; padding-bottom: .1em; }
+.campaign-hero h1 > span + span { color: var(--volt); }
+.campaign-copy { max-width: 35ch; margin: 16px 0 24px; font-size: clamp(1rem, 1.6vw, 1.25rem); line-height: 1.4; }
+.campaign-shop { display: inline-flex; gap: 24px; align-items: center; min-height: 50px; padding: 12px 20px; color: #111; background: var(--volt); font-weight: 800; }
+.campaign-shop:hover, .campaign-shop:focus-visible { background: #eeffb6; }
+.campaign-next { position: absolute; inset: auto 6vw 20px; border-top: 1px solid #ffffff4d; padding-top: 14px; min-height: 44px; font-weight: 600; }
+.campaign-next span { color: var(--volt); margin-right: 8px; }
+.campaign-next:hover { text-decoration: underline; }
+body:has(.campaign-hero) #drop { scroll-margin-top: 76px; }
+@keyframes campaign-title-in { from { transform: translateY(75%); opacity: .3; } to { transform: translateY(0); opacity: 1; } }
+@keyframes campaign-image-settle { from { transform: scale(1.045); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.campaign-hero) { scroll-behavior: smooth; }
+  .campaign-hero h1 > span > span { animation: campaign-title-in .65s cubic-bezier(.18,.7,.25,1) both; }
+  .campaign-hero h1 > span + span > span { animation-delay: .1s; }
+  .campaign-media img { animation: campaign-image-settle 1.15s ease-out both; }
+}
+@media (max-width: 640px) {
+  .campaign-hero { min-height: max(610px, 88svh); padding-top: 195px; }
+  .campaign-media img { object-position: 75% 35%; }
+  .campaign-hero::after { background: linear-gradient(0deg, #0a101afb 7%, #0a101ab0 49%, #0a101a18 79%, #0a101a40); }
+  .campaign-hero h1 { font-size: clamp(3.5rem, 14vw, 6rem); }
+}
