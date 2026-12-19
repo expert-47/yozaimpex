@@ -2274,3 +2274,32 @@ body:has(.campaign-hero) #drop { scroll-margin-top: 76px; }
 @media (max-width: 940px) {
   .campaign-controls { position: static; justify-self: start; margin-top: 14px; }
 }
+
+/* Football hero: enter on the pitch, then inspect the campaign artwork. */
+.campaign-main-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.campaign-inspect { min-height: 50px; padding: 10px 15px; border: 1px solid #ffffff8c; background: #101722d9; color: #fff; font: 700 1rem var(--font-barlow), system-ui, sans-serif; cursor: pointer; }
+.campaign-inspect span { display: inline-block; min-width: 1.1em; color: var(--volt); }
+.campaign-inspect:hover, .campaign-inspect[aria-pressed="true"] { border-color: var(--volt); }
+.campaign-inspect:focus-visible { outline: 2px solid var(--volt); outline-offset: 4px; }
+.campaign-detail-note { min-height: 3.2em; max-width: 38ch; margin: 10px 0 0; font-size: .85rem; line-height: 1.4; }
+.campaign-detail-note strong { color: var(--volt); }
+.campaign-field-lines { position: absolute; z-index: -1; pointer-events: none; color: var(--volt); width: clamp(200px, 36vw, 590px); right: 6%; top: 21%; opacity: .35; }
+.campaign-field-lines svg { display: block; width: 100%; }
+.campaign-football .campaign-media img { transform-origin: 75% 72%; }
+.campaign-detail .campaign-media img { transform: scale(1.38); }
+.campaign-detail .campaign-field-lines { opacity: .7; transform: scale(.84) rotate(-18deg); }
+@keyframes campaign-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes campaign-spotlight-in { from { opacity: 0; transform: scale(.88); } }
+@media (prefers-reduced-motion: no-preference) {
+  .campaign-football .campaign-media img { animation: none; transition: transform .95s cubic-bezier(.2,.75,.22,1); }
+  .campaign-field-lines { animation: campaign-spotlight-in 1.1s .2s backwards; transition: transform .9s cubic-bezier(.2,.75,.22,1), opacity .6s; }
+  .campaign-field-trace { stroke-dasharray: 1; animation: campaign-draw 1.4s .22s backwards; }
+}
+@media (max-width: 640px) {
+  .campaign-football { align-content: start; padding: clamp(220px, 58vw, 320px) 16px 78px; }
+  .campaign-football .campaign-media img { object-fit: contain; object-position: 70% 60px; }
+  .campaign-football::after { background: linear-gradient(0deg, #10131c 38%, #10131c15 76%, #10131c38); }
+  .campaign-field-lines { width: clamp(116px, 40vw, 235px); right: 6%; top: 82px; }
+  .campaign-detail .campaign-media img { transform-origin: 75% 15%; transform: scale(1.22); }
+  .campaign-detail-note { min-height: 3.2em; }
+}
