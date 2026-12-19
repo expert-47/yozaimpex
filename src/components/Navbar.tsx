@@ -3,13 +3,11 @@
 import {
   AnimatePresence,
   motion,
-  useMotionValueEvent,
   useReducedMotion,
-  useScroll,
 } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SocialLinks } from "@/components/SocialIcons";
 import { useAuth } from "@/context/AuthContext";
@@ -25,11 +23,8 @@ const NAV_LINKS = [
 export function Navbar() {
   const { count } = useStore();
   const { isAdmin } = useAuth();
-  const { scrollY } = useScroll();
   const reduced = useReducedMotion();
   const pathname = usePathname();
-  const lastY = useRef(0);
-  const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -48,30 +43,13 @@ export function Navbar() {
 
   const isAdminRoute = pathname?.startsWith("/admin");
 
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    if (menuOpen) {
-      lastY.current = latest;
-      return;
-    }
-    const shouldHide = latest > lastY.current && latest > 200;
-    if (shouldHide !== hidden) {
-      setHidden(shouldHide);
-    }
-    lastY.current = latest;
-  });
-
   if (isAdminRoute) {
     return null;
   }
 
   return (
     <>
-      <motion.nav
-        id="nv"
-        className="nv"
-        animate={reduced ? undefined : { y: hidden ? "-120%" : "0%" }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      >
+      <nav id="nv" className="nv">
         <Link href="/" onClick={() => setMenuOpen(false)}>
           <BrandLogo variant="adaptive" size="md" />
         </Link>
@@ -114,7 +92,7 @@ export function Navbar() {
             <span>Menu</span>
           </button>
         </div>
-      </motion.nav>
+      </nav>
 
       <AnimatePresence>
         {menuOpen ? (
