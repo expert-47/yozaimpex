@@ -2261,3 +2261,4 @@ details.acc p {
   .campaign-film-control { bottom: auto; top: clamp(78px, 18vw, 128px); }
   .campaign-film { object-position: center 37%; }
 }
+.campaign-film-control { display: inline-flex; align-items: center; gap: 4px; z-index: 1; }
