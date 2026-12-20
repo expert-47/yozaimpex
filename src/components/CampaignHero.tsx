@@ -30,6 +30,7 @@ function AnimatedLetters({ text, offset = 0 }: { text: string; offset?: number }
 export function CampaignHero() {
   const film = useRef<HTMLVideoElement>(null);
   const [filmFailed, setFilmFailed] = useState(false);
+  const [filmStarted, setFilmStarted] = useState(false);
   const [line, setLine] = useState(opening);
 
   function syncCaption(time: number) {
@@ -40,34 +41,47 @@ export function CampaignHero() {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const video = film.current;
     if (!video) return;
+    const phone = window.matchMedia("(max-width: 699px)");
     video.muted = true;
-    const syncPreference = () => {
-      if (preference.matches) video.pause();
-      else void video.play().catch(() => { /* Keep the poster if autoplay is blocked. */ });
+    const syncMedia = () => {
+      if (preference.matches) {
+        video.pause();
+        setFilmStarted(false);
+        setLine(opening);
+        return;
+      }
+      const source = phone.matches ? "/yoza-multisport-film-mobile.mp4" : "/yoza-multisport-film.mp4";
+      if (video.getAttribute("src") !== source) {
+        setFilmStarted(false);
+        setLine(opening);
+        video.src = source;
+      }
+      void video.play().catch(() => { /* Keep the poster if autoplay is blocked. */ });
     };
-    syncPreference();
-    preference.addEventListener("change", syncPreference);
-    return () => preference.removeEventListener("change", syncPreference);
+    syncMedia();
+    preference.addEventListener("change", syncMedia);
+    phone.addEventListener("change", syncMedia);
+    return () => {
+      preference.removeEventListener("change", syncMedia);
+      phone.removeEventListener("change", syncMedia);
+    };
   }, []);
 
   return (
     <header className="campaign-journey" id="hero" aria-labelledby="campaign-title">
       <div className="campaign-stage">
-        <Image className="campaign-cover" src="/hero-all-sports.jpg" alt="" fill sizes="100vw" preload />
-        {!filmFailed && <video
-          ref={film}
-          className="campaign-film"
-          poster="/hero-all-sports.jpg"
-          muted loop playsInline preload="none"
-          aria-hidden="true"
-          onPlay={(event) => syncCaption(event.currentTarget.currentTime)}
-          onTimeUpdate={(event) => syncCaption(event.currentTarget.currentTime)}
-          onSeeked={(event) => syncCaption(event.currentTarget.currentTime)}
-          onError={() => { setFilmFailed(true); setLine(opening); }}
-        >
-          <source src="/yoza-multisport-film-mobile.mp4" type="video/mp4" media="(max-width: 699px)" />
-          <source src="/yoza-multisport-film.mp4" type="video/mp4" />
-        </video>}
+        <div className="campaign-visual" aria-hidden="true">
+          <Image className="campaign-cover campaign-cover-wide" src="/hero-all-sports.jpg" alt="" fill sizes="100vw" />
+          <Image className="campaign-cover campaign-cover-phone" src="/yoza-campaign-mobile-poster.jpg" alt="" fill sizes="100vw" />
+          {!filmFailed && <video
+            ref={film}
+            className={`campaign-film${filmStarted ? " is-playing" : ""}`}
+            muted loop playsInline preload="none"
+            onPlaying={(event) => { setFilmStarted(true); syncCaption(event.currentTarget.currentTime); }}
+            onTimeUpdate={(event) => { if (filmStarted) syncCaption(event.currentTarget.currentTime); }}
+            onError={() => { setFilmFailed(true); setLine(opening); }}
+          />}
+        </div>
         <div className="campaign-information">
           <h1 id="campaign-title" className="d" aria-label="Gear for every game.">
             <AnimatedLetters text="Gear for" /><br /><AnimatedLetters text="every game." offset={7} />
