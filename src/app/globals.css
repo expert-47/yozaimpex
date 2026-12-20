@@ -111,8 +111,8 @@ nav.nv {
 .nv-actions { justify-self: end; }
 .nv-links > a, .nv-account { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; white-space: nowrap; }
 .nv-links > a { position: relative; padding-inline: 6px; }
-.nv-links > a[aria-current="page"]::after { content: ""; position: absolute; inset: auto 6px 0; height: 2px; background: var(--volt); }
-.nv-links > a:is(:hover,[aria-current="page"]), .nv-account:is(:hover,[aria-current="page"]) { color: var(--volt); }
+.nv-links > a[aria-current]::after { content: ""; position: absolute; inset: auto 6px 0; height: 2px; background: var(--volt); }
+.nv-links > a:is(:hover,[aria-current]), .nv-account:is(:hover,[aria-current="page"]) { color: var(--volt); }
 .nv-cart { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; gap: 7px; padding: 0 11px; color: #10131c; background: var(--volt); white-space: nowrap; }
 .nv-cart:hover { background: #e8ff95; }
 .nv-cart-count { min-width: 1.5em; padding: 1px 4px; text-align: center; background: #10131c; color: var(--volt); border-radius: 20px; font-size: .75rem; }

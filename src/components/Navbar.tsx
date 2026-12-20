@@ -17,6 +17,7 @@ const NAV_LINKS = [
   { href: "/shop", label: "Shop" },
   { href: "/collections", label: "Collections" },
   { href: "/about", label: "About" },
+  { href: "/blog", label: "Blogs" },
   { href: "/login", label: "Account" },
 ];
 
@@ -33,6 +34,7 @@ export function Navbar() {
   const { isAdmin } = useAuth();
   const reduced = useReducedMotion();
   const pathname = usePathname();
+  const isCurrent = (href: string) => pathname === href || (href !== "/" && pathname?.startsWith(`${href}/`));
   const [menuOpen, setMenuOpen] = useState(false);
   const drawer = useRef<HTMLElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -81,7 +83,7 @@ export function Navbar() {
 
         <div className="nv-links">
           {PRIMARY_LINKS.map((item) => (
-            <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
+            <Link key={item.href} href={item.href} aria-current={isCurrent(item.href) ? (pathname === item.href ? "page" : "location") : undefined}>
               {item.label}
             </Link>
           ))}
@@ -172,7 +174,7 @@ export function Navbar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`d ${pathname === item.href ? "active" : ""}`}
+                    className={`d ${isCurrent(item.href) ? "active" : ""}`}
                     onClick={() => setMenuOpen(false)}
                   >
                     {item.label}
