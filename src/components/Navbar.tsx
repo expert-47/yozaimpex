@@ -40,6 +40,7 @@ export function Navbar() {
 
   useEffect(() => {
     if (!menuOpen) return;
+    const trigger = menuToggle.current;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeButton.current?.focus();
@@ -61,7 +62,7 @@ export function Navbar() {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
       desktop.removeEventListener("change", onResize);
-      if (!desktop.matches) menuToggle.current?.focus();
+      if (!desktop.matches) trigger?.focus();
     };
   }, [menuOpen]);
 
