@@ -5,22 +5,19 @@ import {
   animate,
   motion,
   useInView,
-  useMotionValue,
   useReducedMotion,
   useScroll,
-  useSpring,
   useTransform,
   type MotionValue,
 } from "framer-motion";
 import Link from "next/link";
 import { CampaignHero } from "@/components/CampaignHero";
+import { HomeRail, HomeRevealItem } from "@/components/HomeRail";
 import {
   useEffect,
   useMemo,
   useRef,
   useState,
-  type MouseEvent,
-  type PointerEvent,
 } from "react";
 import {
   MagneticLink,
@@ -35,84 +32,6 @@ import {
   TESTIMONIALS,
   getGradientStyle,
 } from "@/data/catalog";
-import type { StoreProduct } from "@/types/store";
-
-function TiltDropCard({
-  product,
-  isDraggingRef,
-}: {
-  product: StoreProduct;
-  isDraggingRef: React.MutableRefObject<boolean>;
-}) {
-  const reduced = useReducedMotion();
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const rotateX = useSpring(useTransform(rawY, [-0.5, 0.5], [6, -6]), {
-    stiffness: 240,
-    damping: 22,
-  });
-  const rotateY = useSpring(useTransform(rawX, [-0.5, 0.5], [-6, 6]), {
-    stiffness: 240,
-    damping: 22,
-  });
-
-  const handlePointerMove = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (reduced || isDraggingRef.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    rawX.set((e.clientX - rect.left) / rect.width - 0.5);
-    rawY.set((e.clientY - rect.top) / rect.height - 0.5);
-  };
-
-  const handlePointerLeave = () => {
-    rawX.set(0);
-    rawY.set(0);
-  };
-
-  return (
-    <motion.div
-      style={
-        reduced
-          ? undefined
-          : {
-              transformPerspective: 700,
-              rotateX,
-              rotateY,
-              transformStyle: "preserve-3d",
-            }
-      }
-      className="cd"
-    >
-      <Link
-        href={`/product/${product.id}`}
-        style={{ display: "block" }}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-        onClick={(e) => {
-          if (isDraggingRef.current) {
-            e.preventDefault();
-          }
-        }}
-      >
-        <div
-          className="im"
-          style={{ background: getGradientStyle(product.imageIndex) }}
-        >
-          <SmartImage
-            src={product.imageUrl}
-            imageIndexOrId={product.imageIndex}
-            alt={product.name}
-            width={900}
-          />
-        </div>
-        <b>{product.name}</b>
-        <span>
-          {product.category} · ${product.price}
-        </span>
-      </Link>
-    </motion.div>
-  );
-}
-
 function StatementWord({
   word,
   index,
@@ -195,80 +114,6 @@ export function HomeClient() {
   const reduced = useReducedMotion();
   const { scrollY } = useScroll();
   const marqueeX = useTransform(scrollY, (v) => -((v * 0.5) % 1200));
-
-  // Horizontal sports section
-  const sportsRef = useRef<HTMLElement>(null);
-  const sportsTrackRef = useRef<HTMLDivElement>(null);
-  const [sportsTravel, setSportsTravel] = useState(0);
-  const { scrollYProgress: sportsProgress } = useScroll({
-    target: sportsRef,
-    offset: ["start start", "end end"],
-  });
-
-  useEffect(() => {
-    const measure = () => {
-      if (!sportsTrackRef.current) return;
-      const travel = Math.max(
-        0,
-        sportsTrackRef.current.scrollWidth - window.innerWidth
-      );
-      setSportsTravel(travel);
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-
-  const sportsX = useTransform(
-    sportsProgress,
-    [0, 1],
-    ["0px", `-${sportsTravel}px`]
-  );
-
-  // Product carousel ("The drop")
-  const trackRef = useRef<HTMLDivElement>(null);
-  const { scrollXProgress } = useScroll({ container: trackRef });
-  const barWidth = useTransform(scrollXProgress, [0, 1], ["20%", "100%"]);
-  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
-  const isDraggingRef = useRef(false);
-
-  const handleTrackPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse" || !trackRef.current) return;
-    dragState.current = {
-      active: true,
-      startX: e.clientX,
-      scrollLeft: trackRef.current.scrollLeft,
-      moved: false,
-    };
-    isDraggingRef.current = false;
-    trackRef.current.style.scrollSnapType = "none";
-  };
-
-  useEffect(() => {
-    const onPointerMove = (e: globalThis.PointerEvent) => {
-      if (!dragState.current.active || !trackRef.current) return;
-      const dx = e.clientX - dragState.current.startX;
-      if (Math.abs(dx) > 4) {
-        dragState.current.moved = true;
-        isDraggingRef.current = true;
-      }
-      trackRef.current.scrollLeft = dragState.current.scrollLeft - dx;
-    };
-    const onPointerUp = () => {
-      if (!dragState.current.active) return;
-      dragState.current.active = false;
-      if (trackRef.current) trackRef.current.style.scrollSnapType = "";
-      setTimeout(() => {
-        isDraggingRef.current = false;
-      }, 50);
-    };
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-    };
-  }, []);
 
   // Best sellers filter tabs
   const [activeTab, setActiveTab] = useState<string>("All");
@@ -355,8 +200,8 @@ export function HomeClient() {
         </motion.div>
       </div>
 
-      <Reveal className="trust">
-        <div>
+      <section className="trust home-trust" aria-label="Shopping benefits">
+        <HomeRevealItem index={0}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -370,9 +215,9 @@ export function HomeClient() {
             <circle cx="7" cy="18" r="1.6" />
             <circle cx="17" cy="18" r="1.6" />
           </svg>
-          <span>Free delivery over $75</span>
-        </div>
-        <div>
+          <span>Free delivery over ${siteContent.freeShippingThreshold}</span>
+        </HomeRevealItem>
+        <HomeRevealItem index={1}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -385,8 +230,8 @@ export function HomeClient() {
             <path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" />
           </svg>
           <span>30-day easy returns</span>
-        </div>
-        <div>
+        </HomeRevealItem>
+        <HomeRevealItem index={2}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -400,8 +245,8 @@ export function HomeClient() {
             <path d="M8 11V8a4 4 0 0 1 8 0v3" />
           </svg>
           <span>Secure payments</span>
-        </div>
-        <div>
+        </HomeRevealItem>
+        <HomeRevealItem index={3}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -414,114 +259,22 @@ export function HomeClient() {
             <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3z" />
           </svg>
           <span>24/7 support</span>
-        </div>
-      </Reveal>
-
-      <section className="hs" id="sports" ref={sportsRef}>
-        <div className="hs-s">
-          <Reveal className="pad">
-            <span className="mut">SHOP BY SPORT</span>
-            <h2
-              className="d"
-              style={{ fontSize: "clamp(40px,6vw,90px)", marginTop: 8 }}
-            >
-              Pick your game
-            </h2>
-          </Reveal>
-          <motion.div
-            className="hs-t"
-            id="ht"
-            ref={sportsTrackRef}
-            style={
-              reduced
-                ? undefined
-                : sportsTravel > 0
-                  ? { x: sportsX }
-                  : undefined
-            }
-          >
-            {activeSports.map((panel, idx) => (
-              <Link
-                key={panel.id}
-                href={`/shop?cat=${encodeURIComponent(panel.name)}`}
-                className="pn"
-                style={{ background: getGradientStyle(panel.gradientIndex) }}
-              >
-                <SmartImage
-                  src={panel.imageUrl}
-                  imageIndexOrId={panel.imageIndex}
-                  alt={panel.name}
-                  width={900}
-                />
-                <i>
-                  0{idx + 1} / 0{activeSports.length}
-                </i>
-                <h3 className="d">{panel.name}</h3>
-              </Link>
-            ))}
-          </motion.div>
-        </div>
+        </HomeRevealItem>
       </section>
 
-      <section id="drop" style={{ padding: "12vh 0" }}>
-        <Reveal
-          className="pad"
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-            flexWrap: "wrap",
-            gap: 20,
-            marginBottom: 32,
-          }}
-        >
-          <h2 className="d" style={{ fontSize: "clamp(48px,8vw,120px)" }}>
-            The drop
-          </h2>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              type="button"
-              className="ar"
-              id="pv"
-              aria-label="Previous"
-              onClick={() =>
-                trackRef.current?.scrollBy({ left: -360, behavior: "smooth" })
-              }
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              className="ar"
-              id="nx"
-              aria-label="Next"
-              onClick={() =>
-                trackRef.current?.scrollBy({ left: 360, behavior: "smooth" })
-              }
-            >
-              →
-            </button>
-          </div>
-        </Reveal>
+      <HomeRail id="sports" title="Pick your game" eyebrow="Shop by sport"
+        action={<Link href="/collections">All collections <span aria-hidden="true">↗</span></Link>}
+        items={activeSports.map((panel) => ({
+          key: panel.id,
+          content: <Link href={`/shop?cat=${encodeURIComponent(panel.name)}`} className="home-sport-card" style={{ background: getGradientStyle(panel.gradientIndex) }}>
+            <SmartImage src={panel.imageUrl} imageIndexOrId={panel.imageIndex} width={900} />
+            <h3>{panel.name}</h3><span aria-hidden="true">↗</span>
+          </Link>,
+        }))} />
 
-        <div
-          className="trk"
-          id="tk"
-          ref={trackRef}
-          onPointerDown={handleTrackPointerDown}
-        >
-          {dropProducts.map((product) => (
-            <TiltDropCard
-              key={product.id}
-              product={product}
-              isDraggingRef={isDraggingRef}
-            />
-          ))}
-        </div>
-        <div className="bar">
-          <motion.i id="pb" style={{ width: barWidth }} />
-        </div>
-      </section>
+      <HomeRail id="drop" title="The drop" eyebrow="Featured gear"
+        action={<Link href="/shop">Shop all gear <span aria-hidden="true">↗</span></Link>}
+        items={dropProducts.map((product) => ({ key: product.id, content: <ProductCard product={product} /> }))} />
 
       <section className="sec">
         <Reveal className="sh">
