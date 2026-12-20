@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -540,26 +541,27 @@ export default function LoginPage() {
   }
 
   return (
-    <main>
-      <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
-          WELCOME BACK
-        </span>
-        <h1 className="d">Account</h1>
-        <p>
-          Sign in or create an account with your email or Google to track orders,
-          manage delivery details, and review gear.
-        </p>
-      </header>
-
-      <div className="wrap" style={{ maxWidth: 520 }}>
-        <div className="bar2" style={{ padding: "0 0 20px" }}>
+    <main className="customer-auth">
+      <div className="customer-auth-layout">
+        <aside className="customer-auth-story" aria-label="Yoza Impex customer account benefits">
+          <Image src="/hero-all-sports.jpg" alt="" fill sizes="(max-width: 760px) 100vw, 54vw" />
+          <div className="customer-auth-story-copy">
+            <p className="customer-auth-kicker">YOZA IMPEX / PLAYER ACCOUNT</p>
+            <p className="d customer-auth-slogan">Stay in<br />the game.</p>
+            <p>Track your orders, manage delivery details, and review your gear.</p>
+            <Link href="/shop">Explore the store <span aria-hidden="true">↗</span></Link>
+          </div>
+        </aside>
+        <section className="customer-auth-panel" aria-labelledby="customer-auth-title">
+          <header className="customer-auth-header">
+            <p className="customer-auth-kicker">Customer account</p>
+            <h1 id="customer-auth-title">{mode === "signup" ? "Create your account" : mode === "reset" ? "Reset your password" : "Welcome back"}</h1>
+            <p>{mode === "signup" ? "Create an account to keep your orders and delivery details in one place." : mode === "reset" ? "Enter your email and we’ll send you a password reset link." : "Sign in to manage your orders and account details."}</p>
+          </header>
+          {mode !== "reset" && <div className="customer-auth-modes" role="group" aria-label="Account action">
           <button
             type="button"
-            className={`ch ${mode === "signin" ? "on" : ""}`}
+            aria-pressed={mode === "signin"}
             onClick={() => {
               setMode("signin");
               setServerError("");
@@ -570,7 +572,7 @@ export default function LoginPage() {
           </button>
           <button
             type="button"
-            className={`ch ${mode === "signup" ? "on" : ""}`}
+            aria-pressed={mode === "signup"}
             onClick={() => {
               setMode("signup");
               setServerError("");
@@ -579,10 +581,10 @@ export default function LoginPage() {
           >
             Create account
           </button>
-        </div>
+          </div>}
 
         <form
-          className="box"
+          className="customer-auth-form"
           id="lf"
           onSubmit={authForm.handleSubmit(onSubmitAuth)}
           noValidate
@@ -631,6 +633,7 @@ export default function LoginPage() {
                 className={`fi ${authForm.formState.errors.name ? "fi-err" : ""}`}
                 id="nm"
                 type="text"
+                autoComplete="name"
                 {...authForm.register("name", {
                   required:
                     mode === "signup" ? "Full name is required." : false,
@@ -649,6 +652,7 @@ export default function LoginPage() {
             className={`fi ${authForm.formState.errors.email ? "fi-err" : ""}`}
             id="le"
             type="email"
+            autoComplete="email"
             placeholder="you@example.com"
             {...authForm.register("email", {
               required: "Email address is required.",
@@ -667,6 +671,7 @@ export default function LoginPage() {
                 className={`fi ${authForm.formState.errors.password ? "fi-err" : ""}`}
                 id="lp"
                 type="password"
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 {...authForm.register("password", {
                   required: "Password is required.",
                   minLength: {
@@ -681,17 +686,7 @@ export default function LoginPage() {
             </>
           ) : null}
 
-          <MagneticButton
-            type="submit"
-            className="btn"
-            disabled={authForm.formState.isSubmitting}
-            style={{
-              border: 0,
-              width: "100%",
-              justifyContent: "center",
-              marginTop: 24,
-            }}
-          >
+          <button type="submit" className="customer-auth-submit" disabled={authForm.formState.isSubmitting}>
             {authForm.formState.isSubmitting
               ? "Please wait..."
               : mode === "signin"
@@ -699,16 +694,9 @@ export default function LoginPage() {
                 : mode === "signup"
                   ? "Create account"
                   : "Send reset link"}
-          </MagneticButton>
+          </button>
 
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              marginTop: 18,
-              fontSize: 13,
-            }}
-          >
+          <div className="customer-auth-foot">
             {mode !== "reset" ? (
               <button
                 type="button"
@@ -753,6 +741,7 @@ export default function LoginPage() {
             </Link>
           </div>
         </form>
+        </section>
       </div>
     </main>
   );
