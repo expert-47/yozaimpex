@@ -68,8 +68,8 @@ export function CampaignHero() {
           onPause={() => setPlaying(false)}
           onError={() => { setPlaying(false); setFilmFailed(true); }}
         >
-          <source src="/yoza-football-film-mobile.mp4" type="video/mp4" media="(max-width: 699px)" />
-          <source src="/yoza-football-film.mp4" type="video/mp4" />
+          <source src="/yoza-multisport-film-mobile.mp4" type="video/mp4" media="(max-width: 699px)" />
+          <source src="/yoza-multisport-film.mp4" type="video/mp4" />
         </video>}
         <div className="campaign-information">
           <p className="campaign-eyebrow">YOZA IMPEX / MULTISPORT EQUIPMENT</p>
@@ -77,8 +77,8 @@ export function CampaignHero() {
           <p className="campaign-intro">From the pitch to the court, find equipment for the sport you play.</p>
           <Link href="/shop" className="campaign-primary">Shop all gear <span aria-hidden="true">↗</span></Link>
         </div>
-        {filmFailed ? <a className="campaign-film-control" href="/yoza-football-film.mp4">Open football film ↗</a> : <button className="campaign-film-control" type="button" onClick={toggleFilm}>
-          <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span> {playing ? "Pause film" : "Play football film"}
+        {filmFailed ? <a className="campaign-film-control" href="/yoza-multisport-film.mp4">Open campaign film ↗</a> : <button className="campaign-film-control" type="button" onClick={toggleFilm}>
+          <span aria-hidden="true">{playing ? "Ⅱ" : "▶"}</span> {playing ? "Pause film" : "Play campaign film"}
         </button>}
       </div>
       <section className="campaign-gallery" aria-labelledby="campaign-gallery-title">
