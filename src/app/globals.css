@@ -579,7 +579,7 @@ main {
 }
 
 .pc .pi {
-  aspect-ratio: 1 / 1.2;
+  aspect-ratio: 1;
   border-radius: 20px;
   position: relative;
   overflow: hidden;
@@ -2091,26 +2091,6 @@ details.acc p {
   box-shadow: 0 8px 24px rgba(14, 17, 22, 0.04);
 }
 
-.adm-kpi-card.accent-blue {
-  border-top-color: #2d4bff;
-}
-
-.adm-kpi-card.accent-volt {
-  border-top-color: #9ec800;
-}
-
-.adm-kpi-card.accent-ink {
-  border-top-color: #0e1116;
-}
-
-.adm-kpi-card.accent-emerald {
-  border-top-color: #0e7a5f;
-}
-
-.adm-kpi-card.accent-coral {
-  border-top-color: #ff6b4a;
-}
-
 .adm-kpi-card span {
   display: block;
   font-size: 11px;
@@ -2217,3 +2197,38 @@ details.acc p {
   .campaign-information h1 { font-size: clamp(2.85rem, 11vw, 4.5rem); }
   .campaign-intro { min-height: 2.5em; }
 }
+
+/* Catalog workspace */
+.adm-shell { background: #f4f6f9; }
+.adm-topbar { background: #fff; backdrop-filter: none; border-bottom: 1px solid #dce1ea; }
+.adm-page-title { margin: 2px 0 0; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.025em; }
+.adm-content { max-width: 1440px; }
+.adm-kpi-card { border: 1px solid #dce1ea; border-radius: 10px; box-shadow: none; }
+.adm-kpi-card b { font-size: 2rem; line-height: 1.1; }
+.adm-stage .box { border: 1px solid #dce1ea; border-radius: 12px; box-shadow: none; }
+.adm-editor { min-width: 0; background: #fff; }
+.adm-editor h2.d { text-transform: none; line-height: 1.1; }
+.adm-editor .fi, .adm-size-picker { border-radius: 8px; }
+.adm-stage .admin-split { gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.adm-media-field { display: grid; gap: 8px; margin-top: 16px; padding: 14px; background: #f7f8fb; border: 1px solid #dce1ea; border-radius: 8px; }
+.adm-media-field .l { margin: 0; }
+.adm-hint { font-size: .875rem; color: #525e70; margin: 0; }
+.adm-media-field input[type=file] { max-width: 100%; font: inherit; font-size: .875rem; }
+.adm-media-preview { position: relative; width: min(100%, 220px); overflow: hidden; border-radius: 6px; background: #f3f4f6; }
+.adm-crop-tools { display: grid; gap: 8px; font-size: .875rem; }
+.adm-crop-tools label, .adm-image-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adm-crop-tools select { font: inherit; }
+.adm-media-error { color: #991b1b; margin: 0; }
+.adm-gallery-list { display: flex; gap: 8px; flex-wrap: wrap; padding: 0; margin: 0; list-style: none; }
+.adm-gallery-list li > div { position: relative; width: 76px; height: 76px; border-radius: 5px; overflow: hidden; background: #f3f4f6; }
+.adm-gallery-list img { object-fit: contain; }
+.adm-gallery-list .ch { font-size: .75rem; padding: 0 6px; }
+.adm-size-picker { border: 1px solid #c9cdd6; background: #fff; }
+.adm-size-picker summary { padding: 12px; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.adm-size-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 8px; max-height: 200px; overflow-y: auto; border-top: 1px solid #dce1ea; }
+.adm-size-options label { display: flex; align-items: center; gap: 6px; padding: 4px; min-height: 34px; }
+.product-photo-thumbs { display: flex; gap: 10px; padding: 4px; margin-top: 8px; overflow-x: auto; }
+.product-photo-thumbs button { flex: 0 0 auto; }
+.product-photo-thumbs img, #mi img { object-fit: contain; }
+#mi { background: #f3f4f6; }
+@media (max-width: 1100px) { .adm-stage .admin-split { grid-template-columns: minmax(0, 1fr); } }

@@ -89,27 +89,8 @@ export function ProductDetailClient({
 
   const thumbnails = useMemo(() => {
     if (!product) return [];
-    if (product.galleryUrls && product.galleryUrls.length > 0) {
-      return product.galleryUrls.map((url, idx) => ({
-        url,
-        imageIndex: product.imageIndex + idx,
-      }));
-    }
-    if (product.imageUrl) {
-      return [
-        { url: product.imageUrl, imageIndex: product.imageIndex },
-        {
-          url: product.hoverImageUrl || product.imageUrl,
-          imageIndex: product.imageIndex + 3,
-        },
-        { url: undefined, imageIndex: product.imageIndex + 5 },
-      ];
-    }
-    return [
-      { url: undefined, imageIndex: product.imageIndex },
-      { url: undefined, imageIndex: product.imageIndex + 3 },
-      { url: undefined, imageIndex: product.imageIndex + 5 },
-    ];
+    const urls = [...new Set([product.imageUrl, ...(product.galleryUrls ?? []), product.hoverImageUrl].filter((url): url is string => Boolean(url?.trim())))];
+    return urls.length ? urls.map((url) => ({ url, imageIndex: product.imageIndex })) : [{ url: undefined, imageIndex: product.imageIndex }];
   }, [product]);
 
   const [activeThumbIdx, setActiveThumbIdx] = useState(0);
@@ -213,6 +194,7 @@ export function ProductDetailClient({
           <div>
             <div className="bi bi-tall" id="mi">
               <SmartImage
+                key={`${activeThumb.url}-${activeThumb.imageIndex}`}
                 src={activeThumb.url}
                 imageIndexOrId={activeThumb.imageIndex}
                 alt={product.name}
@@ -220,12 +202,13 @@ export function ProductDetailClient({
                 priority
               />
             </div>
-            <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
+            {thumbnails.length > 1 && <div className="product-photo-thumbs">
               {thumbnails.map((thumb, idx) => (
                 <button
                   key={`${thumb.imageIndex}-${idx}`}
                   type="button"
                   aria-label={`View image ${idx + 1}`}
+                  aria-pressed={activeThumbIdx === idx}
                   onClick={() => setActiveThumbIdx(idx)}
                   style={{
                     width: 88,
@@ -250,7 +233,7 @@ export function ProductDetailClient({
                   />
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
 
           <div>
@@ -299,7 +282,7 @@ export function ProductDetailClient({
                 <button
                   key={size}
                   type="button"
-                  className={`ch ${selectedSize === size ? "on" : ""}`}
+                  className={`ch ${(product.sizes.includes(selectedSize) ? selectedSize : product.sizes[0]) === size ? "on" : ""}`}
                   style={{
                     margin: "0 8px 8px 0",
                     minWidth: 56,

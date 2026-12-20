@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
-import { useForm } from "react-hook-form";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { CatalogImageField } from "./CatalogImageField";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
 import { useStore } from "@/context/StoreContext";
 import {
   removeCategory,
   saveCategory,
   slugify,
-  uploadMediaFile,
 } from "@/lib/store-service";
 import type { CategoryDoc } from "@/types/store";
 
@@ -39,10 +39,12 @@ export function CategoriesManager({
 }) {
   const { showToast } = useStore();
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
-  const [uploading, setUploading] = useState(false);
+  const [imagePending, setImagePending] = useState(false);
+  const [editorVersion, setEditorVersion] = useState(0);
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -51,22 +53,17 @@ export function CategoriesManager({
     defaultValues: EMPTY_CATEGORY,
   });
 
-  const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    try {
-      const url = await uploadMediaFile(file, "categories");
-      setValue("imageUrl", url, { shouldDirty: true });
-      showToast("Category image uploaded ✓");
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Upload failed.");
-    } finally {
-      setUploading(false);
-    }
-  };
+  const active = useWatch({ control, name: "active" });
+  const image = useWatch({ control, name: "imageUrl" });
+
+  function resetEditor(values = EMPTY_CATEGORY) {
+    setImagePending(false);
+    setEditorVersion((version) => version + 1);
+    reset(values);
+  }
 
   const onSubmit = async (values: CategoryFormValues) => {
+    if (imagePending) return;
     try {
       const gradIdx = Number(values.gradientIndex) || 0;
       await saveCategory(
@@ -74,10 +71,10 @@ export function CategoriesManager({
           name: values.name.trim(),
           slug: slugify(values.name),
           description: values.description.trim(),
-          imageUrl: values.imageUrl.trim() || undefined,
+          imageUrl: values.imageUrl.trim(),
           imageIndex: gradIdx,
           gradientIndex: gradIdx,
-          order: Number(values.order) || categories.length + 1,
+          order: Number(values.order),
           active: values.active,
         },
         editingId
@@ -85,7 +82,7 @@ export function CategoriesManager({
       await onRefresh();
       showToast(editingId ? "Category updated ✓" : "Category created ✓");
       setEditingId(undefined);
-      reset(EMPTY_CATEGORY);
+      resetEditor();
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : "Could not save category."
@@ -101,7 +98,7 @@ export function CategoriesManager({
       showToast("Category deleted");
       if (editingId === cat.id) {
         setEditingId(undefined);
-        reset(EMPTY_CATEGORY);
+        resetEditor();
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Delete failed.");
@@ -110,7 +107,7 @@ export function CategoriesManager({
 
   return (
     <div className="admin-split">
-      <form className="box" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <form className="box adm-editor" onSubmit={handleSubmit(onSubmit)} noValidate>
         <div
           style={{
             display: "flex",
@@ -125,9 +122,10 @@ export function CategoriesManager({
             <button
               type="button"
               className="ch"
+              disabled={isSubmitting || imagePending}
               onClick={() => {
                 setEditingId(undefined);
-                reset(EMPTY_CATEGORY);
+                resetEditor();
               }}
             >
               Cancel edit
@@ -140,12 +138,13 @@ export function CategoriesManager({
           className={`fi ${errors.name ? "fi-err" : ""}`}
           id="c-name"
           type="text"
-          {...register("name", { required: "Category name is required." })}
+          {...register("name", { validate: (value) => Boolean(slugify(value)) || "Enter a category name with letters or numbers." })}
         />
         <FieldError message={errors.name?.message} />
 
-        <FieldLabel htmlFor="c-desc" label="Description" />
-        <textarea className="fi" id="c-desc" {...register("description")} />
+        <FieldLabel htmlFor="c-desc" label="Description" required />
+        <textarea className={`fi ${errors.description ? "fi-err" : ""}`} id="c-desc" {...register("description", { validate: (value) => Boolean(value.trim()) || "Description is required." })} />
+        <FieldError message={errors.description?.message} />
 
         <div className="two-fields">
           <div>
@@ -157,17 +156,17 @@ export function CategoriesManager({
               min="1"
               {...register("order", {
                 required: "Display order is required.",
-                min: { value: 1, message: "Order must be at least 1." },
+                validate: (value) => (Number.isInteger(Number(value)) && Number(value) >= 1) || "Enter a whole number of at least 1.",
               })}
             />
             <FieldError message={errors.order?.message} />
           </div>
           <div>
-            <FieldLabel htmlFor="c-grad" label="Theme accent" />
+            <FieldLabel htmlFor="c-grad" label="Theme accent" required />
             <select
               className="fi"
               id="c-grad"
-              {...register("gradientIndex", { valueAsNumber: true })}
+              {...register("gradientIndex", { valueAsNumber: true, validate: (value) => ([0, 1, 2, 3, 4].includes(Number(value))) || "Select an accent." })}
             >
               <option value={0}>Cobalt Blue</option>
               <option value={1}>Emerald Green</option>
@@ -175,37 +174,24 @@ export function CategoriesManager({
               <option value={3}>Charcoal Ink</option>
               <option value={4}>Electric Violet</option>
             </select>
+            <FieldError message={errors.gradientIndex?.message} />
           </div>
         </div>
 
-        <FieldLabel htmlFor="c-img" label="Banner image URL (optional)" />
-        <input
-          className="fi"
-          id="c-img"
-          type="url"
-          placeholder="https://..."
-          {...register("imageUrl")}
-        />
-        <input
-          type="file"
-          accept="image/*"
-          disabled={uploading}
-          onChange={handleUpload}
-          style={{ marginTop: 8, fontSize: 13 }}
-        />
+        <input type="hidden" {...register("imageUrl", { validate: (value) => Boolean(value.trim()) || "Add and apply a category image." })} />
+        <CatalogImageField key={editorVersion} id="c-img" label="Category image" folder="categories" value={image} disabled={isSubmitting} onBusy={setImagePending} onChange={(url) => setValue("imageUrl", url, { shouldDirty: true, shouldValidate: true })} />
+        <FieldError message={errors.imageUrl?.message} />
 
-        <label
-          className="l"
-          style={{ display: "flex", gap: 8, alignItems: "center" }}
-        >
-          <input type="checkbox" {...register("active")} />
-          Visible in shop &amp; navigation
-        </label>
+        <FieldLabel htmlFor="c-active" label="Visibility" required />
+        <select className="fi" id="c-active" value={active ? "visible" : "hidden"} onChange={(event) => setValue("active", event.target.value === "visible", { shouldDirty: true })}>
+          <option value="visible">Visible in shop and navigation</option>
+          <option value="hidden">Hidden</option>
+        </select>
 
         <button
           type="submit"
           className="btn"
-          disabled={isSubmitting || uploading}
+          disabled={isSubmitting || imagePending}
           style={{ width: "100%", justifyContent: "center", marginTop: 20 }}
         >
           {isSubmitting
@@ -241,9 +227,10 @@ export function CategoriesManager({
               <button
                 type="button"
                 className="ch"
+                disabled={isSubmitting || imagePending}
                 onClick={() => {
                   setEditingId(cat.id);
-                  reset({
+                  resetEditor({
                     name: cat.name,
                     description: cat.description,
                     imageUrl: cat.imageUrl || "",
@@ -258,6 +245,7 @@ export function CategoriesManager({
               <button
                 type="button"
                 className="ch"
+                disabled={isSubmitting || imagePending}
                 onClick={() => handleDelete(cat)}
                 style={{ color: "#991B1B", borderColor: "#FCA5A5" }}
               >
