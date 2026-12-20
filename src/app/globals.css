@@ -104,7 +104,6 @@ nav.nv {
   padding: 6px clamp(16px, 5vw, 80px);
   background: #10131c;
   color: #fff;
-  border-bottom: 1px solid #353b49;
   box-shadow: 0 8px 24px #0a0f1930;
 }
 .nv-brand { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; }
