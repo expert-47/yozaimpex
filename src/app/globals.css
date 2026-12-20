@@ -1070,14 +1070,6 @@ label.l {
   margin-top: 0;
 }
 
-.ft .wm {
-  font-size: clamp(60px, 19vw, 340px);
-  margin-top: 5vh;
-  text-align: center;
-  line-height: 0.8;
-  color: #1b1f27;
-}
-
 details.acc {
   border-top: 1.5px solid #cfcabd;
   padding: 20px 0;

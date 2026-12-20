@@ -170,10 +170,6 @@ export function Footer() {
           </a>
         </nav>
       </div>
-
-      <div className="d wm" aria-hidden="true">
-        Yozaimpex
-      </div>
     </footer>
   );
 }
