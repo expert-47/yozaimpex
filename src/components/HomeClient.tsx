@@ -8,6 +8,7 @@ import {
   useReducedMotion,
   useScroll,
   useTransform,
+  type MotionValue,
 } from "framer-motion";
 import Link from "next/link";
 import { CampaignHero } from "@/components/CampaignHero";
@@ -31,6 +32,35 @@ import {
   TESTIMONIALS,
   getGradientStyle,
 } from "@/data/catalog";
+function StatementWord({
+  word,
+  index,
+  total,
+  progress,
+}: {
+  word: string;
+  index: number;
+  total: number;
+  progress: MotionValue<number>;
+}) {
+  const reduced = useReducedMotion();
+  const isHighlight = /harder|squad/.test(word);
+  const start = index / total;
+  const end = (index + 1) / total;
+  const opacity = useTransform(progress, [start, end], [0.15, 1]);
+
+  return (
+    <>
+      <motion.span
+        className={isHighlight ? "hl" : undefined}
+        style={{ opacity: reduced ? 1 : opacity, display: "inline-block" }}
+      >
+        {word}
+      </motion.span>{" "}
+    </>
+  );
+}
+
 function StatCounter({
   end,
   decimal = false,
@@ -72,21 +102,41 @@ function StatCounter({
   );
 }
 
+const BEST_TABS = ["All", "Football", "Running", "Training", "Cricket"] as const;
+const SPOTLIGHT_COLORS = [
+  { name: "Blue", hex: "#2D4BFF" },
+  { name: "Black", hex: "#0E1116" },
+  { name: "Volt", hex: "#D6FF3F" },
+] as const;
+
 export function HomeClient() {
   const { products, categories, siteContent } = useStore();
   const reduced = useReducedMotion();
   const { scrollY } = useScroll();
   const marqueeX = useTransform(scrollY, (v) => -((v * 0.5) % 1200));
 
-  const [activeTab, setActiveTab] = useState("All");
-  const bestSellers = useMemo(() => products.filter((product) => product.tag?.toUpperCase() === "BEST SELLER"), [products]);
-  const featured = useMemo(() => products.filter((product) => product.featured), [products]);
-  const discoveryProducts = bestSellers.length ? bestSellers : featured.length ? featured : products;
-  const discoveryTitle = bestSellers.length ? "Best sellers" : "Featured gear";
-  const filterTabs = ["All", ...new Set(discoveryProducts.map((product) => product.category).filter((name) => name && name !== "All"))];
-  const selectedTab = filterTabs.includes(activeTab) ? activeTab : "All";
-  const filteredBest = discoveryProducts.filter((product) => selectedTab === "All" || product.category === selectedTab).slice(0, 8);
-  const spotlightProduct = featured[0] ?? products[0];
+  // Best sellers filter tabs
+  const [activeTab, setActiveTab] = useState<string>("All");
+  const [gridFading, setGridFading] = useState(false);
+  const filteredBest = useMemo(
+    () =>
+      products
+        .filter((p) => activeTab === "All" || p.category === activeTab)
+        .slice(0, 8),
+    [products, activeTab]
+  );
+
+  const switchTab = (tab: string) => {
+    if (tab === activeTab) return;
+    setGridFading(true);
+    setTimeout(() => {
+      setActiveTab(tab);
+      setGridFading(false);
+    }, 200);
+  };
+
+  // Spotlight color swatch state
+  const [spotlightColor, setSpotlightColor] = useState(0);
 
   // Countdown timer (client-side to avoid hydration mismatch)
   const [countdown, setCountdown] = useState({
@@ -112,6 +162,14 @@ export function HomeClient() {
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
   }, []);
+
+  // Statement scroll progress
+  const statementRef = useRef<HTMLElement>(null);
+  const statementWords = useMemo(() => STATEMENT_TEXT.split(" "), []);
+  const { scrollYProgress: statementProgress } = useScroll({
+    target: statementRef,
+    offset: ["start 0.85", "end 0.7"],
+  });
 
   // Testimonials slider
   const [reviewIndex, setReviewIndex] = useState(0);
@@ -218,39 +276,95 @@ export function HomeClient() {
         action={<Link href="/shop">Shop all gear <span aria-hidden="true">↗</span></Link>}
         items={dropProducts.map((product) => ({ key: product.id, content: <ProductCard product={product} /> }))} />
 
-      {discoveryProducts.length > 0 && <section className="sec home-featured" aria-labelledby="home-featured-title">
-        <HomeRevealItem className="sh">
-          <div><p className="home-section-kicker">Explore the catalog</p><h2 className="d" id="home-featured-title">{discoveryTitle}</h2></div>
-          <div className="home-featured-filters" role="group" aria-label="Filter featured gear by sport">
-            {filterTabs.map((tab) => (
-              <button key={tab} type="button" className={`ch ${selectedTab === tab ? "on" : ""}`} aria-pressed={selectedTab === tab} onClick={() => setActiveTab(tab)}>{tab}</button>
+      <section className="sec">
+        <Reveal className="sh">
+          <h2 className="d">Best sellers</h2>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {BEST_TABS.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className={`ch ${activeTab === tab ? "on" : ""}`}
+                onClick={() => switchTab(tab)}
+              >
+                {tab}
+              </button>
             ))}
           </div>
-        </HomeRevealItem>
-        <HomeRevealItem>
-          <motion.div key={selectedTab} className="pgrid" id="bs"
-            initial={reduced ? false : { opacity: 0.65, y: 5 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: reduced ? 0 : 0.23, ease: "easeOut" }}>
-            {filteredBest.map((product) => <ProductCard key={product.id} product={product} />)}
-          </motion.div>
-        </HomeRevealItem>
-        <div className="home-featured-more"><Link href="/shop" className="btn ghost">View all products</Link></div>
-      </section>}
+        </Reveal>
 
-      {spotlightProduct && <section className="sec home-spotlight" aria-labelledby="home-spotlight-title">
-        <div className="sp">
-          <HomeRevealItem className="bi home-spotlight-image" key={spotlightProduct.id}>
-            <SmartImage src={spotlightProduct.imageUrl} imageIndexOrId={spotlightProduct.imageIndex} alt={spotlightProduct.name} width={900} />
-          </HomeRevealItem>
-          <HomeRevealItem index={1}>
-            <p className="home-section-kicker">Product spotlight</p>
-            <h2 className="d" id="home-spotlight-title">{spotlightProduct.name}</h2>
-            <p className="mut home-spotlight-description">{spotlightProduct.description}</p>
-            <p className="home-spotlight-price">${spotlightProduct.price}</p>
-            <Link href={`/product/${spotlightProduct.id}`} className="btn">View product</Link>
-          </HomeRevealItem>
+        <Reveal>
+          <div
+            className="pgrid"
+            id="bs"
+            style={{ opacity: gridFading ? 0 : 1 }}
+          >
+            {filteredBest.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </Reveal>
+
+        <div style={{ textAlign: "center", marginTop: 40 }}>
+          <MagneticLink href="/shop" className="btn ghost">
+            View all products
+          </MagneticLink>
         </div>
-      </section>}
+      </section>
+
+      <section className="sec">
+        <div className="sp">
+          <Reveal className="bi" id="spi">
+            <SmartImage imageIndexOrId={1} alt="AeroStride Runner" width={900} />
+          </Reveal>
+          <Reveal>
+            <span
+              className="mut"
+              style={{
+                fontWeight: 600,
+                letterSpacing: ".12em",
+                fontSize: 13,
+              }}
+            >
+              PRODUCT SPOTLIGHT
+            </span>
+            <h2
+              className="d"
+              style={{
+                fontSize: "clamp(48px,7vw,110px)",
+                margin: "12px 0 16px",
+              }}
+            >
+              AeroStride Runner
+            </h2>
+            <p
+              style={{ fontSize: 18, lineHeight: 1.7, maxWidth: 480 }}
+              className="mut"
+            >
+              Featherlight cushioning, a carbon-fibre plate and a knit upper that
+              moves with you. Built for the last kilometre.
+            </p>
+            <p style={{ fontSize: 30, fontWeight: 700, margin: "20px 0" }}>
+              $149
+            </p>
+            <div style={{ marginBottom: 24 }}>
+              {SPOTLIGHT_COLORS.map((color, idx) => (
+                <button
+                  key={color.name}
+                  type="button"
+                  aria-label={color.name}
+                  className={`sw ${spotlightColor === idx ? "on" : ""}`}
+                  style={{ background: color.hex }}
+                  onClick={() => setSpotlightColor(idx)}
+                />
+              ))}
+            </div>
+            <MagneticLink href="/product/2" className="btn">
+              View product
+            </MagneticLink>
+          </Reveal>
+        </div>
+      </section>
 
       <Reveal>
         <section className="deal" style={{ marginTop: 96 }}>
@@ -301,11 +415,16 @@ export function HomeClient() {
         </section>
       </Reveal>
 
-      <section className="st home-brand-story" id="st" aria-labelledby="home-story-title">
-        <HomeRevealItem>
-          <p className="home-section-kicker">The Yoza Impex story</p>
-          <h2 id="home-story-title">{STATEMENT_TEXT}</h2>
-        </HomeRevealItem>
+      <section className="st" id="st" ref={statementRef}>
+        {statementWords.map((word, index) => (
+          <StatementWord
+            key={`${word}-${index}`}
+            word={word}
+            index={index}
+            total={statementWords.length}
+            progress={statementProgress}
+          />
+        ))}
       </section>
 
       <section className="sts" id="sts">
