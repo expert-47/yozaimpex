@@ -55,14 +55,16 @@ export function CampaignHero() {
         {showFilm && <video
           ref={film}
           className="campaign-film"
-          src="/yoza-campaign.mp4"
           poster="/hero-all-sports.jpg"
           autoPlay muted loop playsInline
           aria-hidden="true"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onError={() => { setPlaying(false); setShowFilm(false); }}
-        />}
+        >
+          <source src="/yoza-football-film-mobile.mp4" type="video/mp4" media="(max-width: 699px)" />
+          <source src="/yoza-football-film.mp4" type="video/mp4" />
+        </video>}
         <div className="campaign-information">
           <p className="campaign-eyebrow">YOZA IMPEX / MULTISPORT EQUIPMENT</p>
           <h1 id="campaign-title" className="d">Gear for<br />every game.</h1>

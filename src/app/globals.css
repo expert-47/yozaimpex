@@ -2259,5 +2259,5 @@ details.acc p {
 .campaign-film-control span { color: var(--volt); margin-right: 4px; }
 @media (max-width: 699px) {
   .campaign-film-control { bottom: auto; top: clamp(78px, 18vw, 128px); }
-  .campaign-film { object-position: 74% center; }
+  .campaign-film { object-position: center 37%; }
 }
