@@ -22,7 +22,7 @@ def panel_geometry():
     edges = [(a, b) for a in ico for b in ico if np.isclose(np.linalg.norm(a - b), 2)]
     hull = ConvexHull(np.array([(2 * a + b) / 3 for a, b in edges]))
     planes = np.unique(np.round(hull.equations, 6), axis=0)
-    return (planes[:, :3] / -planes[:, 3, None]).astype(np.float32), (planes[:, 3] > -1.42)
+    return (planes[:, :3] / -planes[:, 3, None]).astype(np.float32), (planes[:, 3] < -1.53)
 
 
 def smooth(a, b, t):
