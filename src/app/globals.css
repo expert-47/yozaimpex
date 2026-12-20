@@ -2305,3 +2305,47 @@ details.acc p {
   .customer-auth-story-copy > p:last-of-type { display: none; }
   .customer-auth-panel { padding: clamp(18px, 5vw, 34px); }
 }
+
+/* Store catalog search and facets */
+.shop-workspace { padding: 0 5vw 32px; max-width: 1720px; margin-inline: auto; }
+.shop-search { padding: 14px 16px; margin-bottom: 20px; background: #10131c; color: #fff; border-radius: 9px; }
+.shop-search > label { display: block; margin-bottom: 5px; font-weight: 800; }
+.shop-search > div { display: flex; gap: 8px; }
+.shop-search input { flex: 1; min-width: 0; }
+.shop-workspace :is(input:not([type=checkbox]),select) { min-height: 44px; padding: 8px 10px; border: 1px solid #c1c6d1; border-radius: 6px; background: #fff; }
+.shop-search button, .shop-empty button, .shop-filter-done { min-height: 44px; padding: 7px 14px; border: 0; border-radius: 6px; background: var(--volt); color: #10131c; font: inherit; font-weight: 800; cursor: pointer; }
+.shop-layout { display: grid; grid-template-columns: minmax(188px, 240px) minmax(0, 1fr); gap: clamp(14px, 3vw, 36px); align-items: start; }
+.shop-filters { display: grid; gap: 16px; padding: 15px; border: 1px solid #dedfe4; border-radius: 9px; background: #fff; }
+.shop-filter-heading, .shop-results-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
+.shop-filter-heading h2, .shop-empty h2 { margin: 0; font-size: 1.25rem; }
+.shop-filter-heading button { padding: 6px 0; min-height: 34px; border: 0; background: none; font: inherit; color: #364781; text-decoration: underline; cursor: pointer; }
+.shop-filters fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+.shop-filters legend { font-weight: 800; margin-bottom: 5px; }
+.shop-filters select { width: 100%; }
+.shop-price-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.shop-price-fields label { font-size: .85rem; color: #495361; }
+.shop-price-fields input { width: 100%; }
+.shop-price button { min-height: 38px; margin-top: 6px; padding: 4px 10px; border: 1px solid #c1c6d1; border-radius: 6px; background: #f5f6f8; font: inherit; font-weight: 700; cursor: pointer; }
+.shop-options label { display: flex; align-items: center; gap: 7px; min-height: 32px; overflow-wrap: anywhere; cursor: pointer; }
+.shop-options > div { max-height: 180px; overflow-y: auto; }
+.shop-options input { accent-color: #273ee9; flex: none; }
+.shop-results-head { margin-bottom: 14px; }
+.shop-results-head p { margin: 0; font-weight: 800; }
+.shop-results-head label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shop-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 14px; padding: 0; }
+.shop-filter-chips li { max-width: 100%; }
+.shop-filter-chips button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; max-width: 100%; padding: 4px 9px; border: 1px solid #c9cddd; border-radius: 6px; background: #fff; color: var(--bone); font: inherit; font-size: .875rem; cursor: pointer; overflow-wrap: anywhere; }
+.shop-grid.pgrid { padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 20px 14px; }
+.shop-grid .pi { border-radius: 9px; }
+.shop-empty { padding: 22px; border: 1px dashed #bfc5d1; border-radius: 9px; background: #fff; }
+.shop-empty p { color: var(--mut); }
+.shop-mobile-filters, .shop-filter-done { display: none; }
+.shop-workspace :focus-visible { outline: 2px solid var(--heat); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .shop-layout { grid-template-columns: minmax(0, 1fr); }
+  .shop-mobile-filters { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 6px 12px; background: #fff; border: 1px solid #c1c6d1; border-radius: 6px; font: inherit; font-weight: 700; cursor: pointer; }
+  .shop-filters:not(.is-open) { display: none; }
+  .shop-filter-done { display: block; }
+  .shop-options > div { display: flex; gap: 4px 14px; flex-wrap: wrap; }
+  .shop-grid.pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 10px; }
+}
