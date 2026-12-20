@@ -170,8 +170,8 @@ export function ProductDetailClient({
   if (!product) {
     return (
       <main>
-        <div style={{ textAlign: "center", padding: "180px 5vw 60px" }}>
-          <h1 className="d" style={{ fontSize: 64 }}>
+        <div className="store-status">
+          <h1 className="store-page-title">
             Product not found
           </h1>
           <Link href="/shop" className="btn">
@@ -240,13 +240,7 @@ export function ProductDetailClient({
             <p className="mut" style={{ margin: 0 }}>
               {product.category}
             </p>
-            <h1
-              className="d"
-              style={{
-                fontSize: "clamp(48px,6vw,90px)",
-                margin: "8px 0 16px",
-              }}
-            >
+            <h1 className="store-page-title">
               {product.name}
             </h1>
             <p style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>

@@ -67,7 +67,7 @@ function ShopContent() {
 
       <div className="bar2" style={{ justifyContent: "space-between" }}>
         <span className="mut" id="ct">
-          {filteredProducts.length} products
+          {filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"}
         </span>
         <label>
           <span className="mut">Sort </span>

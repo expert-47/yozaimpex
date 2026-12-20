@@ -553,18 +553,26 @@ main {
 }
 
 .ph {
-  padding: 150px 5vw 36px;
+  padding: 106px 5vw 26px;
 }
 
-.ph .d {
-  font-size: clamp(56px, 10vw, 150px);
+.ph h1, .store-page-title {
+  color: var(--bone);
+  font-size: clamp(2rem, 4.8vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1.03;
+  letter-spacing: -.035em;
+  text-transform: none;
+  overflow-wrap: anywhere;
 }
 
-.ph p {
-  max-width: 560px;
-  color: var(--mut);
-  font-size: 18px;
-}
+.ph h1 { max-width: 28ch; margin: 7px 0 0; }
+.ph > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.ph > span:first-child::before { content: ""; width: 12px; height: 3px; background: var(--heat); flex: none; }
+.ph p { max-width: 60ch; margin: 10px 0 0; color: var(--mut); font-size: clamp(.95rem, 1.5vw, 1.075rem); line-height: 1.5; }
+.store-page-title { margin: 8px 0 16px; }
+.store-status { text-align: center; padding: 108px 5vw 52px; }
+.store-status .btn { margin-top: 8px; }
 
 .pgrid {
   display: grid;
@@ -1235,7 +1243,7 @@ details.acc p {
 
 @media (max-width: 700px) {
   .ph {
-    padding: 110px 5vw 28px;
+    padding: 88px 5vw 20px;
   }
   .pn {
     flex: 0 0 80vw;
