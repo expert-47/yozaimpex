@@ -4,6 +4,7 @@ import { useState, type ChangeEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import Image from "next/image";
 import { CatalogImageField, checkCatalogImage, IMAGE_ACCEPT } from "./CatalogImageField";
+import { CatalogDialog, ConfirmCatalogDelete } from "./CatalogDialog";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
 import { SmartImage } from "@/components/MotionPrimitives";
 import { useStore } from "@/context/StoreContext";
@@ -57,6 +58,8 @@ export function ProductsManager({
   onRefresh: () => Promise<void>;
 }) {
   const { showToast } = useStore();
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<StoreProduct | null>(null);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [editingImageIndex, setEditingImageIndex] = useState(0);
   const [uploading, setUploading] = useState(false);
@@ -148,6 +151,7 @@ export function ProductsManager({
 
       await onRefresh();
       showToast(editingId ? "Product updated ✓" : "Product created ✓");
+      setEditorOpen(false);
       setEditingId(undefined);
       setEditingImageIndex(0);
       resetEditor();
@@ -175,52 +179,17 @@ export function ProductsManager({
       stock: String(p.stock ?? 25),
       featured: p.featured ?? true,
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleDelete = async (p: StoreProduct) => {
-    if (!window.confirm(`Delete "${p.name}"?`)) return;
-    try {
-      await removeProduct(p.id);
-      await onRefresh();
-      showToast("Product deleted");
-      if (editingId === p.id) {
-        setEditingId(undefined);
-        resetEditor();
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Delete failed.");
-    }
+    setEditorOpen(true);
   };
 
   return (
-    <div className="admin-split">
-      <form className="box adm-editor" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <h2 className="d" style={{ fontSize: 32 }}>
-            {editingId ? "Edit product" : "New product"}
-          </h2>
-          {editingId ? (
-            <button
-              type="button"
-              className="ch"
-              disabled={uploading || isSubmitting || imagePending}
-              onClick={() => {
-                setEditingId(undefined);
-                resetEditor();
-              }}
-            >
-              Cancel edit
-            </button>
-          ) : null}
-        </div>
-
+    <div className="adm-catalog-list">
+      <div className="adm-catalog-toolbar">
+        <div><h2>Products</h2><p className="mut">{products.length} {products.length === 1 ? "product" : "products"}</p></div>
+        <button type="button" className="btn" onClick={() => { setEditingId(undefined); setEditingImageIndex(0); setSizeOptions([]); resetEditor(); setEditorOpen(true); }}>Add product</button>
+      </div>
+      {editorOpen && <CatalogDialog title={editingId ? "Edit product" : "Add product"} busy={uploading || isSubmitting || imagePending} onDismiss={() => setEditorOpen(false)}>
+      <form className="adm-editor adm-dialog-form" onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldLabel htmlFor="p-name" label="Product name" required />
         <input
           className={`fi ${errors.name ? "fi-err" : ""}`}
@@ -285,7 +254,7 @@ export function ProductsManager({
 
         <div className="two-fields">
           <div>
-            <span className="l" id="p-sizes-label">Sizes</span>
+            <span className="l adm-field-label" id="p-sizes-label">Sizes</span>
             <details className="adm-size-picker">
               <summary aria-labelledby="p-sizes-label p-sizes-summary" id="p-sizes-summary">{sizes.length ? sizes.join(", ") : "Select sizes"}</summary>
               <div className="adm-size-options" role="group" aria-labelledby="p-sizes-label">
@@ -351,19 +320,13 @@ export function ProductsManager({
               : "Create product"}
         </button>
       </form>
+      </CatalogDialog>}
 
-      <div style={{ display: "grid", gap: 12 }}>
+      <div className="adm-catalog-rows">
         {products.map((p) => (
           <div
             key={p.id}
-            className="box"
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 14,
-              padding: 16,
-            }}
+            className="adm-catalog-row"
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div
@@ -405,7 +368,7 @@ export function ProductsManager({
                 type="button"
                 className="ch"
                 disabled={uploading || isSubmitting || imagePending}
-                onClick={() => handleDelete(p)}
+                onClick={() => setDeleteTarget(p)}
                 style={{ color: "#991B1B", borderColor: "#FCA5A5" }}
               >
                 Delete
@@ -413,7 +376,13 @@ export function ProductsManager({
             </div>
           </div>
         ))}
+        {products.length === 0 && <p className="adm-empty-catalog">No products yet. Add one to get started.</p>}
       </div>
+      {deleteTarget && <ConfirmCatalogDelete kind="product" name={deleteTarget.name} onDismiss={() => setDeleteTarget(null)} onConfirm={async () => {
+        await removeProduct(deleteTarget.id);
+        showToast("Product deleted");
+        void onRefresh().catch(() => showToast("Deleted. Refresh the list to see the change."));
+      }} />}
     </div>
   );
 }

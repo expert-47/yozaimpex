@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { CatalogImageField } from "./CatalogImageField";
+import { CatalogDialog, ConfirmCatalogDelete } from "./CatalogDialog";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
 import { useStore } from "@/context/StoreContext";
 import {
@@ -38,6 +39,8 @@ export function CategoriesManager({
   onRefresh: () => Promise<void>;
 }) {
   const { showToast } = useStore();
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<CategoryDoc | null>(null);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [imagePending, setImagePending] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
@@ -81,6 +84,7 @@ export function CategoriesManager({
       );
       await onRefresh();
       showToast(editingId ? "Category updated ✓" : "Category created ✓");
+      setEditorOpen(false);
       setEditingId(undefined);
       resetEditor();
     } catch (err) {
@@ -90,49 +94,14 @@ export function CategoriesManager({
     }
   };
 
-  const handleDelete = async (cat: CategoryDoc) => {
-    if (!window.confirm(`Delete category "${cat.name}"?`)) return;
-    try {
-      await removeCategory(cat.id);
-      await onRefresh();
-      showToast("Category deleted");
-      if (editingId === cat.id) {
-        setEditingId(undefined);
-        resetEditor();
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Delete failed.");
-    }
-  };
-
   return (
-    <div className="admin-split">
-      <form className="box adm-editor" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <h2 className="d" style={{ fontSize: 32 }}>
-            {editingId ? "Edit category" : "New category"}
-          </h2>
-          {editingId ? (
-            <button
-              type="button"
-              className="ch"
-              disabled={isSubmitting || imagePending}
-              onClick={() => {
-                setEditingId(undefined);
-                resetEditor();
-              }}
-            >
-              Cancel edit
-            </button>
-          ) : null}
-        </div>
-
+    <div className="adm-catalog-list">
+      <div className="adm-catalog-toolbar">
+        <div><h2>Categorys</h2><p className="mut">{categories.length} {categories.length === 1 ? "category" : "categorys"}</p></div>
+        <button type="button" className="btn" onClick={() => { setEditingId(undefined); resetEditor(); setEditorOpen(true); }}>Add category</button>
+      </div>
+      {editorOpen && <CatalogDialog title={editingId ? "Edit category" : "Add category"} busy={isSubmitting || imagePending} onDismiss={() => setEditorOpen(false)}>
+      <form className="adm-editor adm-dialog-form" onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldLabel htmlFor="c-name" label="Category name" required />
         <input
           className={`fi ${errors.name ? "fi-err" : ""}`}
@@ -201,19 +170,13 @@ export function CategoriesManager({
               : "Create category"}
         </button>
       </form>
+      </CatalogDialog>}
 
-      <div style={{ display: "grid", gap: 12 }}>
+      <div className="adm-catalog-rows">
         {categories.map((cat) => (
           <div
             key={cat.id}
-            className="box"
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 14,
-              padding: 16,
-            }}
+            className="adm-catalog-row"
           >
             <div>
               <b>
@@ -230,6 +193,7 @@ export function CategoriesManager({
                 disabled={isSubmitting || imagePending}
                 onClick={() => {
                   setEditingId(cat.id);
+                  setEditorOpen(true);
                   resetEditor({
                     name: cat.name,
                     description: cat.description,
@@ -246,7 +210,7 @@ export function CategoriesManager({
                 type="button"
                 className="ch"
                 disabled={isSubmitting || imagePending}
-                onClick={() => handleDelete(cat)}
+                onClick={() => setDeleteTarget(cat)}
                 style={{ color: "#991B1B", borderColor: "#FCA5A5" }}
               >
                 Delete
@@ -254,7 +218,13 @@ export function CategoriesManager({
             </div>
           </div>
         ))}
+        {categories.length === 0 && <p className="adm-empty-catalog">No categorys yet. Add one to get started.</p>}
       </div>
+      {deleteTarget && <ConfirmCatalogDelete kind="category" name={deleteTarget.name} onDismiss={() => setDeleteTarget(null)} onConfirm={async () => {
+        await removeCategory(deleteTarget.id);
+        showToast("Category deleted");
+        void onRefresh().catch(() => showToast("Deleted. Refresh the list to see the change."));
+      }} />}
     </div>
   );
 }

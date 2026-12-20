@@ -2232,3 +2232,29 @@ details.acc p {
 .product-photo-thumbs img, #mi img { object-fit: contain; }
 #mi { background: #f3f4f6; }
 @media (max-width: 1100px) { .adm-stage .admin-split { grid-template-columns: minmax(0, 1fr); } }
+
+/* Admin catalog lists and modal editors */
+.adm-catalog-list { min-width: 0; }
+.adm-catalog-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+.adm-catalog-toolbar h2, .adm-dialog-header h2 { margin: 0; font-size: clamp(1.3rem, 2.5vw, 1.65rem); }
+.adm-catalog-toolbar p { margin: 2px 0 0; font-size: .875rem; }
+.adm-catalog-rows { border: 1px solid #dce1ea; border-radius: 12px; background: #fff; }
+.adm-catalog-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; overflow-wrap: anywhere; }
+.adm-catalog-row + .adm-catalog-row { border-top: 1px solid #e7eaf0; }
+.adm-catalog-row > :first-child { min-width: 0; }
+.adm-empty-catalog { margin: 0; padding: 20px; color: var(--mut); }
+.adm-catalog-dialog { width: min(680px, calc(100% - 24px)); max-height: min(88dvh, 900px); padding: 0; border: 1px solid #dce1ea; border-radius: 14px; color: var(--bone); background: #fff; box-shadow: 0 20px 65px #10131c38; overscroll-behavior: contain; }
+.adm-catalog-dialog.is-compact { width: min(440px, calc(100% - 24px)); }
+.adm-catalog-dialog::backdrop { background: #10131c92; }
+.adm-dialog-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px clamp(14px, 4vw, 24px); background: #fff; border-bottom: 1px solid #e7eaf0; }
+.adm-dialog-form, .adm-confirm-content { padding: 4px clamp(14px, 4vw, 24px) 22px; }
+.adm-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ch.adm-delete-confirm { background: #a51f2b; color: #fff; border-color: #a51f2b; }
+.ch.adm-delete-confirm:hover:not(:disabled) { background: #841923; }
+.adm-field-label { display: block; font-weight: 600; font-size: 14px; margin: 16px 0 6px; }
+.adm-size-picker summary { min-height: 46px; }
+@media (max-width: 480px) {
+  .adm-catalog-row { flex-wrap: wrap; }
+  .adm-catalog-row > :last-child { margin-left: auto; }
+  .adm-catalog-dialog { max-height: 92dvh; }
+}
