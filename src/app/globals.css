@@ -2217,18 +2217,21 @@ details.acc p {
 .campaign-film { position: absolute; inset: 0; width: 100%; height: 100%; }
 .campaign-stage::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg,#0b1019ec,#0b101984 36%,transparent 68%); }
 .campaign-information { max-width: 42rem; }
-.campaign-eyebrow { color: var(--volt); font-size: .75rem; font-weight: 800; letter-spacing: .15em; }
 .campaign-information h1 { font-size: clamp(3.2rem, 8.4vw, 9rem); line-height: .89; letter-spacing: -.055em; }
 .campaign-intro { min-height: 2.8em; margin: 16px 0 8px; max-width: 24ch; color: #e4e8ef; font-size: clamp(1.15rem, 2.4vw, 1.85rem); font-weight: 700; line-height: 1.25; }
 .campaign-intro p { margin: 0; }
 .campaign-primary { display: inline-flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 16px; background: var(--volt); color: #10131c; font-weight: 800; }
 .campaign-journey :focus-visible { outline: 2px solid var(--volt); outline-offset: 4px; }
 #sports { scroll-margin-top: 72px; }
-.campaign-film-control { position: absolute; right: clamp(16px, 6vw, 108px); bottom: 20px; min-height: 44px; padding: 0 12px; border: 1px solid #ffffff72; color: #fff; background: #10131cdd; font: 700 .9rem var(--font-barlow), system-ui, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; z-index: 1; }
-.campaign-film-control span { color: var(--volt); margin-right: 4px; }
-@keyframes campaign-cue-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.campaign-readable { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.campaign-word { display: inline-block; white-space: nowrap; }
+.campaign-letter { display: inline-block; }
+@keyframes campaign-letter-in {
+  from { opacity: 0; transform: translateX(-.7em); }
+  to { opacity: 1; transform: translateX(0); }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .campaign-cue { animation: campaign-cue-in .5s ease-out both; }
+  .campaign-letter { animation: campaign-letter-in .55s cubic-bezier(.2,.68,.26,1) both; }
 }
 @media (max-width: 699px) {
   .campaign-stage { align-items: end; min-height: 0; padding: clamp(244px, 58vw, 390px) 16px 26px; }
@@ -2237,5 +2240,4 @@ details.acc p {
   .campaign-stage::after { background: linear-gradient(0deg,#0a0f19 5%,#0a0f19da 33%,transparent 69%); }
   .campaign-information h1 { font-size: clamp(2.85rem, 11vw, 4.5rem); }
   .campaign-intro { min-height: 2.5em; }
-  .campaign-film-control { bottom: auto; top: clamp(78px, 18vw, 128px); }
 }
