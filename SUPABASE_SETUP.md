@@ -12,7 +12,7 @@
 ## 3. Enable Google OAuth for customer accounts
 - Create or configure a **Web application** OAuth client in Google Cloud. Its **Authorized redirect URI** must be the callback URL shown by the Supabase Google provider, usually `https://<project-ref>.supabase.co/auth/v1/callback` (not the Vercel URL).
 - Enable **Google** under **Supabase → Authentication → Providers** and enter the Google client ID and secret there. Do not add the secret to frontend environment variables. If the Google consent screen is in testing mode, add the Google accounts that will test sign-in.
-- Customer sign-in starts on `/login`. Google returns to Supabase, then Supabase returns to that storefront origin at `/auth/callback`. The callback exchanges the code for a session and redirects to `/login` to show the customer account. The same button handles both first-time signup and returning customers. Verify both with a browser before enabling it for customers.
+- Customer sign-in starts on `/login`. Google returns to Supabase, then Supabase returns to that storefront origin at `/auth/callback`. The callback exchanges the code for a session and redirects to `/profile` to show the customer account. The same button handles both first-time signup and returning customers. Verify both with a browser before enabling it for customers.
 - Email/password registration and reset are not shown on the customer login page. The separate admin login is unchanged.
 
 ## 4. Hardcoded Admin Login (`/adminlogin`)
@@ -31,3 +31,8 @@ where lower(email) = lower('admin@manazer.com');
 1. Restart `yarn dev` if it was already running before `.env.local` was updated.
 2. Sign in at `/adminlogin` → `/admin`.
 3. Click **Seed starter catalog** in the top bar to populate the initial 12 products, 5 categories, and default Site & SEO settings.
+
+## 6. Customer Profile Photos (`/profile` avatars)
+Signed-in customers manage their account at `/profile` (Google sign-in redirects there automatically). The **Account Information** tab lets them upload a face-cropped photo that is always re-encoded as a JPEG under **200 KB**.
+
+Avatar uploads go to the `media` bucket under `avatars/<user-id>/`. If your project was set up before this feature, run the **section 9** policies from `supabase/schema.sql` once in the SQL Editor (they are `drop policy if exists` + `create policy`, so re-running the whole file is safe). Until then, uploads still work: the app falls back to storing the compressed photo directly on the `profiles.photo_url` row.

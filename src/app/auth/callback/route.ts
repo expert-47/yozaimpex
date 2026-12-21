@@ -74,5 +74,5 @@ export async function GET(request: NextRequest) {
     return redirectOnStorefront("/adminlogin", "not_admin");
   }
 
-  return redirectOnStorefront(requireAdmin ? "/admin" : "/login");
+  return redirectOnStorefront(requireAdmin ? "/admin" : "/profile");
 }

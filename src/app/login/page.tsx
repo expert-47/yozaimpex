@@ -2,33 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import {
-  FieldError,
-  FieldLabel,
-  GoogleIcon,
-} from "@/components/FormPrimitives";
-import { MagneticButton, SmartImage } from "@/components/MotionPrimitives";
+import { GoogleIcon } from "@/components/FormPrimitives";
 import { useAuth } from "@/context/AuthContext";
-import { useStore } from "@/context/StoreContext";
-import {
-  fetchUserOrders,
-  updateUserProfileInfo,
-} from "@/lib/store-service";
-import {
-  ORDER_STATUS_FLOW,
-  ORDER_STATUS_META,
-  type OrderDoc,
-} from "@/types/store";
-
-interface ProfileFormValues {
-  displayName: string;
-  address: string;
-  city: string;
-  postalCode: string;
-}
 
 function LoginQueryError() {
   const params = useSearchParams();
@@ -47,56 +24,18 @@ function LoginQueryError() {
 }
 
 export default function LoginPage() {
-  const {
-    user,
-    profile,
-    loading,
-    isAdmin,
-    signInWithGoogle,
-    resendVerification,
-    refreshProfile,
-    logout,
-  } = useAuth();
-  const { showToast } = useStore();
+  const router = useRouter();
+  const { user, loading, signInWithGoogle } = useAuth();
 
   const [serverError, setServerError] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  // Account dashboard state
-  const [orders, setOrders] = useState<OrderDoc[]>([]);
-  const [ordersFetchedFor, setOrdersFetchedFor] = useState<string | null>(null);
-  const [tab, setTab] = useState<"orders" | "profile">("orders");
+  const signedIn = !loading && Boolean(user);
 
-  const profileForm = useForm<ProfileFormValues>({
-    values: {
-      displayName: profile?.displayName ?? "",
-      address: profile?.savedAddress?.address ?? "",
-      city: profile?.savedAddress?.city ?? "",
-      postalCode: profile?.savedAddress?.postalCode ?? "",
-    },
-  });
-
-  const ordersLoading = Boolean(
-    user && profile && ordersFetchedFor !== user.uid
-  );
-
+  // Signed-in customers belong on /profile — never show the sign-in form again.
   useEffect(() => {
-    if (!user || !profile) return;
-    let active = true;
-    fetchUserOrders(user.uid, profile.email)
-      .then((list) => {
-        if (active) setOrders(list);
-      })
-      .catch(() => {
-        if (active) setOrders([]);
-      })
-      .finally(() => {
-        if (active) setOrdersFetchedFor(user.uid);
-      });
-    return () => {
-      active = false;
-    };
-  }, [user, profile]);
+    if (signedIn) router.replace("/profile");
+  }, [signedIn, router]);
 
   const handleGoogleAuth = async () => {
     setServerError("");
@@ -111,377 +50,28 @@ export default function LoginPage() {
     }
   };
 
-  const onSaveProfile = async (values: ProfileFormValues) => {
-    if (!user) return;
-    try {
-      await updateUserProfileInfo(user.uid, {
-        displayName: values.displayName.trim(),
-        savedAddress: {
-          address: values.address.trim(),
-          city: values.city.trim(),
-          postalCode: values.postalCode.trim(),
-        },
-      });
-      await refreshProfile();
-      showToast("Account details saved ✓");
-    } catch {
-      showToast("Could not update profile.");
-    }
-  };
-
-  if (loading) {
+  if (loading || signedIn) {
     return (
-      <main>
-        <header className="ph">
-          <span
-            className="mut"
-            style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-          >
-            ACCOUNT
-          </span>
-          <h1 className="d">Loading...</h1>
-        </header>
-      </main>
-    );
-  }
-
-  if (user && profile) {
-    return (
-      <main>
-        <header className="ph">
-          <span
-            className="mut"
-            style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-          >
-            PLAYER ACCOUNT
-          </span>
-          <h1 className="d">Hey, {profile.displayName}</h1>
-          <p>
-            Signed in with email <b>{profile.email}</b>{" "}
-            {user.emailVerified ? (
-              <span
-                className="pill-badge"
-                style={{ background: "#D6FF3F", color: "#0E1116" }}
-              >
-                Verified
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={async () => {
-                  await resendVerification();
-                  showToast("Verification email resent ✓");
-                }}
-                style={{
-                  background: "none",
-                  border: 0,
-                  textDecoration: "underline",
-                  color: "var(--heat)",
-                  cursor: "pointer",
-                  fontWeight: 600,
-                }}
-              >
-                Verify email
-              </button>
-            )}
-          </p>
-        </header>
-
-        <div className="wrap">
-          <div
-            className="bar2"
-            style={{ padding: "0 0 28px", justifyContent: "space-between" }}
-          >
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className={`ch ${tab === "orders" ? "on" : ""}`}
-                onClick={() => setTab("orders")}
-              >
-                My Orders ({orders.length})
-              </button>
-              <button
-                type="button"
-                className={`ch ${tab === "profile" ? "on" : ""}`}
-                onClick={() => setTab("profile")}
-              >
-                Account Information
-              </button>
-              {isAdmin ? (
-                <Link
-                  href="/admin"
-                  className="ch on"
-                  style={{
-                    background: "var(--heat)",
-                    borderColor: "var(--heat)",
-                    color: "#fff",
-                  }}
-                >
-                  Admin Dashboard →
-                </Link>
-              ) : null}
+      <main className="customer-auth">
+        <div className="customer-auth-layout">
+          <aside className="customer-auth-story" aria-hidden="true">
+            <Image src="/hero-all-sports.jpg" alt="" fill sizes="(max-width: 760px) 100vw, 54vw" />
+            <div className="customer-auth-story-copy">
+              <p className="customer-auth-kicker">YOZA IMPEX / PLAYER ACCOUNT</p>
+              <p className="d customer-auth-slogan">Stay in<br />the game.</p>
             </div>
-
-            <button
-              type="button"
-              className="ch"
-              onClick={async () => {
-                await logout();
-                showToast("Signed out");
-              }}
-            >
-              Sign out
-            </button>
-          </div>
-
-          {tab === "orders" ? (
-            <div style={{ display: "grid", gap: 24 }}>
-              {ordersLoading ? (
-                <div className="box">Loading your orders...</div>
-              ) : orders.length === 0 ? (
-                <div className="box">
-                  <h2 className="d" style={{ fontSize: 36 }}>
-                    No orders yet
-                  </h2>
-                  <p className="mut">
-                    Once you place an order with {profile.email}, you can track
-                    every step from confirmation to delivery here.
-                  </p>
-                  <Link href="/shop" className="btn">
-                    Start shopping
-                  </Link>
-                </div>
-              ) : (
-                orders.map((order) => {
-                  const meta = ORDER_STATUS_META[order.status];
-                  const activeStepIdx = ORDER_STATUS_FLOW.indexOf(order.status);
-
-                  return (
-                    <div key={order.id} className="box">
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "flex-start",
-                          flexWrap: "wrap",
-                          gap: 16,
-                          paddingBottom: 16,
-                          borderBottom: "1px solid #e3dfd3",
-                        }}
-                      >
-                        <div>
-                          <span className="mut" style={{ fontSize: 13 }}>
-                            ORDER {order.orderNumber} ·{" "}
-                            {new Date(order.createdAt).toLocaleDateString()}
-                          </span>
-                          <h3
-                            className="d"
-                            style={{ fontSize: 32, marginTop: 4 }}
-                          >
-                            ${order.total} · {order.items.length} item
-                            {order.items.length === 1 ? "" : "s"}
-                          </h3>
-                        </div>
-                        <span
-                          className="pill-badge"
-                          style={{ background: meta.bg, color: meta.color }}
-                        >
-                          {meta.label}
-                        </span>
-                      </div>
-
-                      <p className="mut" style={{ margin: "12px 0 16px" }}>
-                        {meta.description}
-                      </p>
-
-                      {order.status !== "cancelled" ? (
-                        <div className="order-steps">
-                          {ORDER_STATUS_FLOW.map((step, idx) => {
-                            const done = activeStepIdx >= idx;
-                            return (
-                              <div
-                                key={step}
-                                className={`order-step ${done ? "done" : ""}`}
-                              >
-                                <span className="step-dot" />
-                                <span>{ORDER_STATUS_META[step].label}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : null}
-
-                      <div
-                        style={{
-                          display: "grid",
-                          gap: 12,
-                          marginTop: 20,
-                        }}
-                      >
-                        {order.items.map((item, idx) => (
-                          <div
-                            key={`${item.productId}-${idx}`}
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              gap: 14,
-                            }}
-                          >
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 12,
-                              }}
-                            >
-                              <div
-                                style={{
-                                  width: 48,
-                                  height: 48,
-                                  borderRadius: 10,
-                                  overflow: "hidden",
-                                  position: "relative",
-                                  background: "#2D4BFF",
-                                  flexShrink: 0,
-                                }}
-                              >
-                                <SmartImage
-                                  src={item.imageUrl}
-                                  imageIndexOrId={item.imageIndex}
-                                  alt={item.name}
-                                  width={160}
-                                />
-                              </div>
-                              <div>
-                                <b>{item.name}</b>
-                                <div className="mut" style={{ fontSize: 13 }}>
-                                  Qty {item.quantity} · ${item.price}
-                                </div>
-                              </div>
-                            </div>
-                            <b>${item.price * item.quantity}</b>
-                          </div>
-                        ))}
-                      </div>
-
-                      {order.statusHistory?.length > 0 ? (
-                        <div
-                          style={{
-                            marginTop: 18,
-                            paddingTop: 14,
-                            borderTop: "1px solid #e3dfd3",
-                          }}
-                        >
-                          <b style={{ fontSize: 13 }}>Order timeline</b>
-                          <div style={{ display: "grid", gap: 6, marginTop: 8 }}>
-                            {[...order.statusHistory]
-                              .reverse()
-                              .map((ev, idx) => (
-                                <div
-                                  key={`${ev.status}-${idx}`}
-                                  className="mut"
-                                  style={{ fontSize: 13 }}
-                                >
-                                  <b>
-                                    {ORDER_STATUS_META[ev.status]?.label ||
-                                      ev.status}
-                                  </b>
-                                  {" — "}
-                                  {new Date(ev.updatedAt).toLocaleString()}
-                                  {ev.note ? ` · ${ev.note}` : ""}
-                                </div>
-                              ))}
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          ) : (
-            <form
-              className="box"
-              style={{ maxWidth: 620 }}
-              onSubmit={profileForm.handleSubmit(onSaveProfile)}
-              noValidate
-            >
-              <h2 className="d" style={{ fontSize: 36 }}>
-                Account Information
-              </h2>
-              <FieldLabel
-                htmlFor="acc-email"
-                label="Primary Email (used for validation & orders)"
-              />
-              <input
-                className="fi"
-                id="acc-email"
-                type="email"
-                value={profile.email}
-                disabled
-                style={{ opacity: 0.7 }}
-              />
-
-              <FieldLabel htmlFor="acc-name" label="Full name" required />
-              <input
-                className={`fi ${profileForm.formState.errors.displayName ? "fi-err" : ""}`}
-                id="acc-name"
-                type="text"
-                {...profileForm.register("displayName", {
-                  required: "Full name is required.",
-                  minLength: {
-                    value: 2,
-                    message: "Name must be at least 2 characters.",
-                  },
-                })}
-              />
-              <FieldError
-                message={profileForm.formState.errors.displayName?.message}
-              />
-
-              <FieldLabel htmlFor="acc-addr" label="Default delivery address" />
-              <input
-                className="fi"
-                id="acc-addr"
-                type="text"
-                placeholder="Street, apartment, landmark"
-                {...profileForm.register("address")}
-              />
-
-              <div className="two-fields">
-                <div>
-                  <FieldLabel htmlFor="acc-city" label="City" />
-                  <input
-                    className="fi"
-                    id="acc-city"
-                    type="text"
-                    {...profileForm.register("city")}
-                  />
-                </div>
-                <div>
-                  <FieldLabel htmlFor="acc-zip" label="Postal code" />
-                  <input
-                    className="fi"
-                    id="acc-zip"
-                    type="text"
-                    {...profileForm.register("postalCode")}
-                  />
-                </div>
-              </div>
-
-              <MagneticButton
-                type="submit"
-                className="btn"
-                disabled={profileForm.formState.isSubmitting}
-                style={{ border: 0, marginTop: 24 }}
-              >
-                {profileForm.formState.isSubmitting
-                  ? "Saving..."
-                  : "Save account info"}
-              </MagneticButton>
-            </form>
-          )}
+          </aside>
+          <section className="customer-auth-panel" aria-live="polite">
+            <header className="customer-auth-header">
+              <p className="customer-auth-kicker">Customer account</p>
+              <h1>{loading ? "One moment…" : "Taking you to your profile…"}</h1>
+              <p>
+                {loading
+                  ? "Checking your session."
+                  : "Your orders and account details live on your profile page."}
+              </p>
+            </header>
+          </section>
         </div>
       </main>
     );
