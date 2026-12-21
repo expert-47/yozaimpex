@@ -83,12 +83,16 @@ a {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 5vw;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: max(5vw, env(safe-area-inset-top, 0px)) 5vw max(5vw, env(safe-area-inset-bottom, 0px));
 }
 
 #ld b {
   font-size: clamp(80px, 22vw, 300px);
 }
+
+@media (prefers-reduced-motion: reduce) { #ld { display: none; } }
 
 /* nav */
 nav.nv {
@@ -2035,6 +2039,7 @@ details.acc p {
 }
 @media (prefers-reduced-motion: no-preference) {
   .campaign-letter { animation: campaign-letter-in .55s cubic-bezier(.2,.68,.26,1) both; }
+  .is-intro-pending .campaign-letter { animation-play-state: paused; opacity: 1; }
 }
 @media (max-width: 699px) {
   .campaign-stage { grid-template-rows: minmax(0, 1fr) auto; align-items: center; gap: 0; padding: 60px 16px max(26px, env(safe-area-inset-bottom, 0px)); }

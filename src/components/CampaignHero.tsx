@@ -27,7 +27,7 @@ function AnimatedLetters({ text, offset = 0 }: { text: string; offset?: number }
   ))}</span>;
 }
 
-export function CampaignHero() {
+export function CampaignHero({ ready = true }: { ready?: boolean }) {
   const film = useRef<HTMLVideoElement>(null);
   const [filmFailed, setFilmFailed] = useState(false);
   const [filmStarted, setFilmStarted] = useState(false);
@@ -38,6 +38,7 @@ export function CampaignHero() {
   }
 
   useEffect(() => {
+    if (!ready) return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const video = film.current;
     if (!video) return;
@@ -65,10 +66,10 @@ export function CampaignHero() {
       preference.removeEventListener("change", syncMedia);
       phone.removeEventListener("change", syncMedia);
     };
-  }, []);
+  }, [ready]);
 
   return (
-    <header className="campaign-journey" id="hero" aria-labelledby="campaign-title">
+    <header className={`campaign-journey${ready ? "" : " is-intro-pending"}`} id="hero" aria-labelledby="campaign-title">
       <div className="campaign-stage">
         <div className="campaign-visual" aria-hidden="true">
           <Image className="campaign-cover campaign-cover-wide" src="/hero-all-sports.jpg" alt="" fill sizes="100vw" />

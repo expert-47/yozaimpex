@@ -12,6 +12,7 @@ import {
 } from "framer-motion";
 import Link from "next/link";
 import { CampaignHero } from "@/components/CampaignHero";
+import { BrandLogo } from "@/components/BrandLogo";
 import { HomeRail, HomeRevealItem } from "@/components/HomeRail";
 import {
   useEffect,
@@ -109,9 +110,29 @@ const SPOTLIGHT_COLORS = [
   { name: "Volt", hex: "#D6FF3F" },
 ] as const;
 
+let introPlayed = false;
+
 export function HomeClient() {
   const { products, categories, siteContent } = useStore();
   const reduced = useReducedMotion();
+  const [showIntro, setShowIntro] = useState(() => !introPlayed);
+  const [introReady, setIntroReady] = useState(() => introPlayed);
+  const [introCount, setIntroCount] = useState(0);
+
+  useEffect(() => {
+    if (reduced || introPlayed) return;
+    let hold: ReturnType<typeof setTimeout> | undefined;
+    const counter = animate(0, 100, {
+      duration: 1,
+      ease: "easeOut",
+      onUpdate: (value) => setIntroCount(Math.round(value)),
+      onComplete: () => {
+        hold = setTimeout(() => { introPlayed = true; setShowIntro(false); }, 120);
+      },
+    });
+    return () => { counter.stop(); clearTimeout(hold); };
+  }, [reduced]);
+
   const { scrollY } = useScroll();
   const marqueeX = useTransform(scrollY, (v) => -((v * 0.5) % 1200));
 
@@ -215,7 +236,14 @@ export function HomeClient() {
   return (
     <>
       <PageSeoSync pageKey="home" />
-      <CampaignHero />
+      <AnimatePresence onExitComplete={() => setIntroReady(true)}>
+        {showIntro && !reduced && <motion.div id="ld" aria-hidden="true" initial={false}
+          exit={{ y: "-100%" }} transition={{ duration: 0.62, ease: [0.76, 0, 0.24, 1] }}>
+          <BrandLogo variant="dark" size="sm" />
+          <b className="d">{introCount}</b>
+        </motion.div>}
+      </AnimatePresence>
+      <CampaignHero ready={introReady || Boolean(reduced)} />
 
       <div className="mq" aria-hidden="true">
         <motion.div
