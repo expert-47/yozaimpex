@@ -6,16 +6,47 @@
    This creates all tables (`profiles`, `categories`, `products`, `reviews`, `orders`, `blogs`, `site_content`), Row Level Security policies, automatic profile triggers, rating triggers, and the public `media` Storage bucket.
 
 ## 2. Configure Auth Redirect URLs
-1. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to the canonical production storefront origin (use `http://localhost:3000` for a local-only project).
-2. Add the exact `/auth/callback` URL for each origin where customers can sign in: production, the Vercel branch preview, and `http://localhost:3000/auth/callback` if needed. Use the same storefront origin to start and finish OAuth, because the session exchange uses a browser cookie.
+1. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to the canonical production storefront origin (use `http://localhost:3000` for local dev).
+2. Add these **Redirect URLs** (exact origins you use):
+   - `http://localhost:3000/auth/callback`
+   - `https://<your-production-domain>/auth/callback`
+   - Any Vercel preview origin you test OAuth/email links on, e.g. `https://<branch>.vercel.app/auth/callback`
 
-## 3. Enable Google OAuth for customer accounts
-- Create or configure a **Web application** OAuth client in Google Cloud. Its **Authorized redirect URI** must be the callback URL shown by the Supabase Google provider, usually `https://<project-ref>.supabase.co/auth/v1/callback` (not the Vercel URL).
+Session cookies are set on your storefront domain when `/auth/callback` exchanges the Supabase `code` for a session.
+
+## 3. Customer email & password (`/login`)
+
+Uses **Supabase built-in email** by default (no custom SMTP required). Optional later: **Authentication → Emails → SMTP** with Namecheap Private Email.
+
+### Enable email auth
+1. **Authentication → Providers → Email** — enable **Email**.
+2. Turn **Confirm email** **ON** for production (recommended). Users must click the link in their inbox before `signInWithPassword` succeeds.
+3. Ensure **sign ups** are enabled (not disabled).
+
+### Flow (implemented in the app)
+| Action | What happens |
+|--------|----------------|
+| **Sign up** (name, email, password) | `signUp` → Supabase sends confirmation email → user sees “check your inbox” on `/login`. |
+| **Confirm email** | Link → `/auth/callback?code=…&next=/login?verified=1` → session created → `profiles` row (trigger + callback) → “Email verified” toast → redirected to `/profile`. |
+| **Sign in** (email, password) | `signInWithPassword` → load `profiles` → redirected to `/profile` (My Orders / Account Information). |
+| **Forgot password** | Reset email → link → `/auth/callback` → `/login?recovery=1` → user sets new password → redirected to `/profile`. |
+| **Google** | Same as before: `/login` → Google → `/auth/callback` → `/profile`. |
+
+### Test checklist
+1. Sign up with a real inbox → receive Supabase email (check spam).
+2. Click confirm link → “Email verified” toast → land signed in on `/profile`.
+3. Sign out → sign in with email/password → land on `/profile`.
+4. Forgot password → new password → land on `/profile`.
+5. Google still works from `/login` and lands on `/profile`.
+
+If emails do not arrive, check Supabase **Authentication → Logs** and rate limits. Custom SMTP is only needed for `@yourdomain` sender branding.
+
+## 4. Enable Google OAuth for customer accounts
+- Create or configure a **Web application** OAuth client in Google Cloud. Its **Authorized redirect URI** must be the callback URL shown by the Supabase Google provider, usually `https://<project-ref>.supabase.co/auth/v1/callback` (not your Vercel URL).
 - Enable **Google** under **Supabase → Authentication → Providers** and enter the Google client ID and secret there. Do not add the secret to frontend environment variables. If the Google consent screen is in testing mode, add the Google accounts that will test sign-in.
-- Customer sign-in starts on `/login`. Google returns to Supabase, then Supabase returns to that storefront origin at `/auth/callback`. The callback exchanges the code for a session and redirects to `/profile` to show the customer account. The same button handles both first-time signup and returning customers. Verify both with a browser before enabling it for customers.
-- Email/password registration and reset are not shown on the customer login page. The separate admin login is unchanged.
+- Customer sign-in starts on `/login`. Google returns to Supabase, then Supabase returns to that storefront origin at `/auth/callback`. The callback exchanges the code for a session and redirects to `/profile` to show the customer account (unless the link carries an explicit `next=`, which the callback honors). The same button handles both first-time signup and returning customers. Verify both with a browser before enabling it for customers.
 
-## 4. Hardcoded Admin Login (`/adminlogin`)
+## 5. Hardcoded Admin Login (`/adminlogin`)
 Admin credentials are configured server-side in `.env.local` (`ADMIN_EMAIL` and `ADMIN_PASSWORD`).
 When you sign in at `/adminlogin`, `POST /api/admin/login` validates those credentials, automatically creates/syncs the Supabase Auth user, and upserts `public.profiles` with `role = 'admin'`.
 
@@ -27,12 +58,12 @@ where lower(email) = lower('admin@manazer.com');
 ```
 *(Or if creating directly in SQL before first login, signing in once at `/adminlogin` automatically creates both the `auth.users` record and `public.profiles` row for `admin@manazer.com`.)*
 
-## 5. Seed Starter Catalog
+## 6. Seed Starter Catalog
 1. Restart `yarn dev` if it was already running before `.env.local` was updated.
 2. Sign in at `/adminlogin` → `/admin`.
 3. Click **Seed starter catalog** in the top bar to populate the initial 12 products, 5 categories, and default Site & SEO settings.
 
-## 6. Customer Profile Photos (`/profile` avatars)
-Signed-in customers manage their account at `/profile` (Google sign-in redirects there automatically). The **Account Information** tab lets them upload a face-cropped photo that is always re-encoded as a JPEG under **200 KB**.
+## 7. Customer Profile Photos (`/profile` avatars)
+Signed-in customers manage their account at `/profile` (Google sign-in and email sign-in redirect there automatically). The **Account Information** tab lets them upload a face-cropped photo that is always re-encoded as a JPEG under **200 KB**.
 
 Avatar uploads go to the `media` bucket under `avatars/<user-id>/`. If your project was set up before this feature, run the **section 9** policies from `supabase/schema.sql` once in the SQL Editor (they are `drop policy if exists` + `create policy`, so re-running the whole file is safe). Until then, uploads still work: the app falls back to storing the compressed photo directly on the `profiles.photo_url` row.

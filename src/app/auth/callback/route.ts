@@ -74,5 +74,15 @@ export async function GET(request: NextRequest) {
     return redirectOnStorefront("/adminlogin", "not_admin");
   }
 
-  return redirectOnStorefront(requireAdmin ? "/admin" : "/profile");
+  const nextParam = url.searchParams.get("next");
+  const safeNext =
+    nextParam &&
+    nextParam.startsWith("/") &&
+    !nextParam.startsWith("//")
+      ? nextParam
+      : requireAdmin
+        ? "/admin"
+        : "/profile";
+
+  return redirectOnStorefront(safeNext);
 }
