@@ -5,23 +5,21 @@ import {
   animate,
   motion,
   useInView,
-  useMotionValue,
   useReducedMotion,
   useScroll,
-  useSpring,
   useTransform,
   type MotionValue,
 } from "framer-motion";
 import Link from "next/link";
+import { CampaignHero } from "@/components/CampaignHero";
+import { BrandLogo } from "@/components/BrandLogo";
+import { HomeRail, HomeRevealItem } from "@/components/HomeRail";
 import {
   useEffect,
   useMemo,
   useRef,
   useState,
-  type MouseEvent,
-  type PointerEvent,
 } from "react";
-import { BrandLogo } from "@/components/BrandLogo";
 import {
   MagneticLink,
   Reveal,
@@ -35,86 +33,6 @@ import {
   TESTIMONIALS,
   getGradientStyle,
 } from "@/data/catalog";
-import type { StoreProduct } from "@/types/store";
-
-let hasPlayedIntro = false;
-
-function TiltDropCard({
-  product,
-  isDraggingRef,
-}: {
-  product: StoreProduct;
-  isDraggingRef: React.MutableRefObject<boolean>;
-}) {
-  const reduced = useReducedMotion();
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const rotateX = useSpring(useTransform(rawY, [-0.5, 0.5], [6, -6]), {
-    stiffness: 240,
-    damping: 22,
-  });
-  const rotateY = useSpring(useTransform(rawX, [-0.5, 0.5], [-6, 6]), {
-    stiffness: 240,
-    damping: 22,
-  });
-
-  const handlePointerMove = (e: MouseEvent<HTMLAnchorElement>) => {
-    if (reduced || isDraggingRef.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    rawX.set((e.clientX - rect.left) / rect.width - 0.5);
-    rawY.set((e.clientY - rect.top) / rect.height - 0.5);
-  };
-
-  const handlePointerLeave = () => {
-    rawX.set(0);
-    rawY.set(0);
-  };
-
-  return (
-    <motion.div
-      style={
-        reduced
-          ? undefined
-          : {
-              transformPerspective: 700,
-              rotateX,
-              rotateY,
-              transformStyle: "preserve-3d",
-            }
-      }
-      className="cd"
-    >
-      <Link
-        href={`/product/${product.id}`}
-        style={{ display: "block" }}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-        onClick={(e) => {
-          if (isDraggingRef.current) {
-            e.preventDefault();
-          }
-        }}
-      >
-        <div
-          className="im"
-          style={{ background: getGradientStyle(product.imageIndex) }}
-        >
-          <SmartImage
-            src={product.imageUrl}
-            imageIndexOrId={product.imageIndex}
-            alt={product.name}
-            width={900}
-          />
-        </div>
-        <b>{product.name}</b>
-        <span>
-          {product.category} · ${product.price}
-        </span>
-      </Link>
-    </motion.div>
-  );
-}
-
 function StatementWord({
   word,
   index,
@@ -192,44 +110,30 @@ const SPOTLIGHT_COLORS = [
   { name: "Volt", hex: "#D6FF3F" },
 ] as const;
 
+let introPlayed = false;
+
 export function HomeClient() {
   const { products, categories, siteContent } = useStore();
   const reduced = useReducedMotion();
-  const [showLoader, setShowLoader] = useState(() => !hasPlayedIntro && !reduced);
-  const [loaderCount, setLoaderCount] = useState(0);
-  const [heroReady, setHeroReady] = useState(() => hasPlayedIntro || Boolean(reduced));
-
-  // Loader counter + wipe
-  const activeLoader = showLoader && !reduced;
-  const isHeroReady = heroReady || Boolean(reduced);
+  const [showIntro, setShowIntro] = useState(() => !introPlayed);
+  const [introReady, setIntroReady] = useState(() => introPlayed);
+  const [introCount, setIntroCount] = useState(0);
 
   useEffect(() => {
-    if (reduced || hasPlayedIntro) {
-      hasPlayedIntro = true;
-      return;
-    }
-    const controls = animate(0, 100, {
-      duration: 1.0,
+    if (reduced || introPlayed) return;
+    let hold: ReturnType<typeof setTimeout> | undefined;
+    const counter = animate(0, 100, {
+      duration: 1,
       ease: "easeOut",
-      onUpdate: (val) => setLoaderCount(Math.round(val)),
+      onUpdate: (value) => setIntroCount(Math.round(value)),
       onComplete: () => {
-        hasPlayedIntro = true;
-        setTimeout(() => {
-          setShowLoader(false);
-          setHeroReady(true);
-        }, 200);
+        hold = setTimeout(() => { introPlayed = true; setShowIntro(false); }, 120);
       },
     });
-    return () => controls.stop();
+    return () => { counter.stop(); clearTimeout(hold); };
   }, [reduced]);
 
-  // Global scroll parallax & marquee
   const { scrollY } = useScroll();
-  const orbY = useTransform(scrollY, [0, 800], [0, 200]);
-  const orbScale = useTransform(scrollY, [0, 800], [1, 1.32]);
-  const h1Y = useTransform(scrollY, [0, 800], [0, -64]);
-  const hpY = useTransform(scrollY, [0, 800], [0, 96]);
-  const hpRotate = useTransform(scrollY, [0, 800], [0, 6.67]);
   const marqueeX = useTransform(scrollY, (v) => -((v * 0.5) % 1200));
 
   // Horizontal sports section
@@ -246,65 +150,20 @@ export function HomeClient() {
       if (!sportsTrackRef.current) return;
       const travel = Math.max(
         0,
-        sportsTrackRef.current.scrollWidth - window.innerWidth
+        sportsTrackRef.current.scrollWidth - sportsTrackRef.current.clientWidth
       );
       setSportsTravel(travel);
     };
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, []);
+  }, [categories]);
 
   const sportsX = useTransform(
     sportsProgress,
     [0, 1],
     ["0px", `-${sportsTravel}px`]
   );
-
-  // Product carousel ("The drop")
-  const trackRef = useRef<HTMLDivElement>(null);
-  const { scrollXProgress } = useScroll({ container: trackRef });
-  const barWidth = useTransform(scrollXProgress, [0, 1], ["20%", "100%"]);
-  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
-  const isDraggingRef = useRef(false);
-
-  const handleTrackPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "mouse" || !trackRef.current) return;
-    dragState.current = {
-      active: true,
-      startX: e.clientX,
-      scrollLeft: trackRef.current.scrollLeft,
-      moved: false,
-    };
-    isDraggingRef.current = false;
-    trackRef.current.style.scrollSnapType = "none";
-  };
-
-  useEffect(() => {
-    const onPointerMove = (e: globalThis.PointerEvent) => {
-      if (!dragState.current.active || !trackRef.current) return;
-      const dx = e.clientX - dragState.current.startX;
-      if (Math.abs(dx) > 4) {
-        dragState.current.moved = true;
-        isDraggingRef.current = true;
-      }
-      trackRef.current.scrollLeft = dragState.current.scrollLeft - dx;
-    };
-    const onPointerUp = () => {
-      if (!dragState.current.active) return;
-      dragState.current.active = false;
-      if (trackRef.current) trackRef.current.style.scrollSnapType = "";
-      setTimeout(() => {
-        isDraggingRef.current = false;
-      }, 50);
-    };
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    return () => {
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-    };
-  }, []);
 
   // Best sellers filter tabs
   const [activeTab, setActiveTab] = useState<string>("All");
@@ -377,94 +236,14 @@ export function HomeClient() {
   return (
     <>
       <PageSeoSync pageKey="home" />
-      <AnimatePresence>
-        {activeLoader ? (
-          <motion.div
-            id="ld"
-            initial={{ y: 0 }}
-            exit={{ y: "-100%" }}
-            transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }}
-          >
-            <BrandLogo variant="dark" size="sm" />
-            <b className="d" id="lc">
-              {loaderCount}
-            </b>
-          </motion.div>
-        ) : null}
+      <AnimatePresence onExitComplete={() => setIntroReady(true)}>
+        {showIntro && !reduced && <motion.div id="ld" aria-hidden="true" initial={false}
+          exit={{ y: "-100%" }} transition={{ duration: 0.62, ease: [0.76, 0, 0.24, 1] }}>
+          <BrandLogo variant="dark" size="sm" />
+          <b className="d">{introCount}</b>
+        </motion.div>}
       </AnimatePresence>
-
-      <header className="hero" id="hero">
-        <motion.div
-          className="orb"
-          id="orb"
-          aria-hidden="true"
-          style={reduced ? undefined : { y: orbY, scale: orbScale }}
-        />
-        <motion.div
-          className="hp"
-          style={reduced ? undefined : { y: hpY, rotate: hpRotate }}
-        >
-          <SmartImage
-            imageIndexOrId="photo-1461896836934-ffe607ba8211"
-            alt="Athlete sprinting"
-            width={900}
-            priority
-          />
-        </motion.div>
-
-        <motion.h1
-          className="d"
-          id="h1"
-          style={reduced ? undefined : { y: h1Y }}
-        >
-          {[siteContent.heroTitleLine1, siteContent.heroTitleLine2].map((line, i) => (
-            <span key={`${line}-${i}`} className="ln">
-              <motion.span
-                initial={reduced ? { y: 0 } : { y: "110%" }}
-                animate={isHeroReady ? { y: 0 } : { y: "110%" }}
-                transition={{
-                  duration: 1.1,
-                  ease: [0.16, 1, 0.3, 1],
-                  delay: i * 0.12,
-                }}
-              >
-                {line}
-              </motion.span>
-            </span>
-          ))}
-        </motion.h1>
-
-        <div className="hero-bot">
-          <p className="mut">{siteContent.heroSubtitle}</p>
-          <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-            <MagneticLink href="#drop" className="btn">
-              Shop the drop
-            </MagneticLink>
-            <MagneticLink href="#sports" className="btn ghost">
-              Explore sports
-            </MagneticLink>
-          </div>
-        </div>
-
-        <svg className="badge" viewBox="0 0 100 100" aria-hidden="true">
-          <defs>
-            <path
-              id="badgeCircle"
-              d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"
-            />
-          </defs>
-          <text
-            fontSize="11"
-            fontWeight="700"
-            fill="#0E1116"
-            letterSpacing="3"
-          >
-            <textPath href="#badgeCircle">
-              NEW SEASON • NEW SEASON • NEW SEASON •
-            </textPath>
-          </text>
-        </svg>
-      </header>
+      <CampaignHero ready={introReady || Boolean(reduced)} />
 
       <div className="mq" aria-hidden="true">
         <motion.div
@@ -478,8 +257,8 @@ export function HomeClient() {
         </motion.div>
       </div>
 
-      <Reveal className="trust">
-        <div>
+      <section className="trust home-trust" aria-label="Shopping benefits">
+        <HomeRevealItem index={0}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -493,9 +272,9 @@ export function HomeClient() {
             <circle cx="7" cy="18" r="1.6" />
             <circle cx="17" cy="18" r="1.6" />
           </svg>
-          <span>Free delivery over $75</span>
-        </div>
-        <div>
+          <span>Free delivery over ${siteContent.freeShippingThreshold}</span>
+        </HomeRevealItem>
+        <HomeRevealItem index={1}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -508,8 +287,8 @@ export function HomeClient() {
             <path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" />
           </svg>
           <span>30-day easy returns</span>
-        </div>
-        <div>
+        </HomeRevealItem>
+        <HomeRevealItem index={2}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -523,8 +302,8 @@ export function HomeClient() {
             <path d="M8 11V8a4 4 0 0 1 8 0v3" />
           </svg>
           <span>Secure payments</span>
-        </div>
-        <div>
+        </HomeRevealItem>
+        <HomeRevealItem index={3}>
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -537,14 +316,15 @@ export function HomeClient() {
             <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3z" />
           </svg>
           <span>24/7 support</span>
-        </div>
-      </Reveal>
+        </HomeRevealItem>
+      </section>
 
-      <section className="hs" id="sports" ref={sportsRef}>
+      <section className={`hs${sportsTravel > 0 ? " hs-scrollable" : ""}`} id="sports" aria-labelledby="sports-title" ref={sportsRef}>
         <div className="hs-s">
           <Reveal className="pad">
             <span className="mut">SHOP BY SPORT</span>
             <h2
+              id="sports-title"
               className="d"
               style={{ fontSize: "clamp(40px,6vw,90px)", marginTop: 8 }}
             >
@@ -586,65 +366,9 @@ export function HomeClient() {
         </div>
       </section>
 
-      <section id="drop" style={{ padding: "12vh 0" }}>
-        <Reveal
-          className="pad"
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-            flexWrap: "wrap",
-            gap: 20,
-            marginBottom: 32,
-          }}
-        >
-          <h2 className="d" style={{ fontSize: "clamp(48px,8vw,120px)" }}>
-            The drop
-          </h2>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button
-              type="button"
-              className="ar"
-              id="pv"
-              aria-label="Previous"
-              onClick={() =>
-                trackRef.current?.scrollBy({ left: -360, behavior: "smooth" })
-              }
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              className="ar"
-              id="nx"
-              aria-label="Next"
-              onClick={() =>
-                trackRef.current?.scrollBy({ left: 360, behavior: "smooth" })
-              }
-            >
-              →
-            </button>
-          </div>
-        </Reveal>
-
-        <div
-          className="trk"
-          id="tk"
-          ref={trackRef}
-          onPointerDown={handleTrackPointerDown}
-        >
-          {dropProducts.map((product) => (
-            <TiltDropCard
-              key={product.id}
-              product={product}
-              isDraggingRef={isDraggingRef}
-            />
-          ))}
-        </div>
-        <div className="bar">
-          <motion.i id="pb" style={{ width: barWidth }} />
-        </div>
-      </section>
+      <HomeRail id="drop" title="The drop" eyebrow="Featured gear"
+        action={<Link href="/shop">Shop all gear <span aria-hidden="true">↗</span></Link>}
+        items={dropProducts.map((product) => ({ key: product.id, content: <ProductCard product={product} /> }))} />
 
       <section className="sec">
         <Reveal className="sh">

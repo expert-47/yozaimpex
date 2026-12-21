@@ -35,7 +35,7 @@ export default function BlogIndexPage() {
         >
           JOURNAL &amp; TRAINING
         </span>
-        <h1 className="d">Stories</h1>
+        <h1 className="d">Blog</h1>
         <p>
           Gear breakdowns, match prep, and stories from the Yozaimpex squad.
         </p>
@@ -50,7 +50,7 @@ export default function BlogIndexPage() {
               No stories published yet
             </h2>
             <p className="mut">
-              Publish your first article from the Admin Dashboard Blogs tab.
+              Check back for gear guides, training tips, and stories from Yoza Impex.
             </p>
             <Link href="/shop" className="btn">
               Browse the shop

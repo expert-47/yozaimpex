@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -22,12 +23,6 @@ import {
   type OrderDoc,
 } from "@/types/store";
 
-interface AuthFormValues {
-  name: string;
-  email: string;
-  password: string;
-}
-
 interface ProfileFormValues {
   displayName: string;
   address: string;
@@ -35,16 +30,15 @@ interface ProfileFormValues {
   postalCode: string;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function LoginQueryError() {
   const params = useSearchParams();
   const errParam = params.get("error");
   if (!errParam) return null;
-  const msg =
-    errParam === "account_suspended"
-      ? "This account has been suspended. Please contact support."
-      : errParam;
+  const msg = errParam === "account_suspended"
+    ? "This account has been suspended. Please contact support."
+    : errParam === "access_denied"
+      ? "Google sign-in was cancelled. You can try again when you’re ready."
+      : "We couldn’t complete Google sign-in. Please try again.";
   return (
     <div className="err-banner" role="alert">
       {msg}
@@ -58,29 +52,20 @@ export default function LoginPage() {
     profile,
     loading,
     isAdmin,
-    signInUser,
-    registerUser,
     signInWithGoogle,
-    sendResetEmail,
     resendVerification,
     refreshProfile,
     logout,
   } = useAuth();
   const { showToast } = useStore();
 
-  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [serverError, setServerError] = useState("");
-  const [infoBanner, setInfoBanner] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
 
   // Account dashboard state
   const [orders, setOrders] = useState<OrderDoc[]>([]);
   const [ordersFetchedFor, setOrdersFetchedFor] = useState<string | null>(null);
   const [tab, setTab] = useState<"orders" | "profile">("orders");
-
-  const authForm = useForm<AuthFormValues>({
-    defaultValues: { name: "", email: "", password: "" },
-  });
 
   const profileForm = useForm<ProfileFormValues>({
     values: {
@@ -113,52 +98,15 @@ export default function LoginPage() {
     };
   }, [user, profile]);
 
-  const onSubmitAuth = async (values: AuthFormValues) => {
-    setServerError("");
-    setInfoBanner("");
-    const cleanEmail = values.email.trim().toLowerCase();
-    try {
-      if (mode === "reset") {
-        await sendResetEmail(cleanEmail);
-        showToast("Password reset link sent to your email ✓");
-        setMode("signin");
-      } else if (mode === "signin") {
-        await signInUser(cleanEmail, values.password);
-        showToast("Welcome back ✓");
-      } else {
-        const res = await registerUser(
-          values.name.trim(),
-          cleanEmail,
-          values.password
-        );
-        if (res.needsEmailConfirmation) {
-          setInfoBanner(
-            `Account created for ${cleanEmail}. Check your inbox and click the confirmation link to sign in.`
-          );
-          showToast("Check your email to confirm signup ✓");
-          setMode("signin");
-        } else {
-          showToast("Account created ✓");
-        }
-      }
-    } catch (err) {
-      setServerError(
-        err instanceof Error ? err.message : "Authentication failed."
-      );
-    }
-  };
-
   const handleGoogleAuth = async () => {
     setServerError("");
     setGoogleLoading(true);
     try {
       await signInWithGoogle();
-      showToast("Signed in with Google ✓");
     } catch (err) {
       setServerError(
         err instanceof Error ? err.message : "Google sign-in failed."
       );
-    } finally {
       setGoogleLoading(false);
     }
   };
@@ -540,219 +488,35 @@ export default function LoginPage() {
   }
 
   return (
-    <main>
-      <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
-          WELCOME BACK
-        </span>
-        <h1 className="d">Account</h1>
-        <p>
-          Sign in or create an account with your email or Google to track orders,
-          manage delivery details, and review gear.
-        </p>
-      </header>
-
-      <div className="wrap" style={{ maxWidth: 520 }}>
-        <div className="bar2" style={{ padding: "0 0 20px" }}>
-          <button
-            type="button"
-            className={`ch ${mode === "signin" ? "on" : ""}`}
-            onClick={() => {
-              setMode("signin");
-              setServerError("");
-              authForm.clearErrors();
-            }}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            className={`ch ${mode === "signup" ? "on" : ""}`}
-            onClick={() => {
-              setMode("signup");
-              setServerError("");
-              authForm.clearErrors();
-            }}
-          >
-            Create account
-          </button>
-        </div>
-
-        <form
-          className="box"
-          id="lf"
-          onSubmit={authForm.handleSubmit(onSubmitAuth)}
-          noValidate
-        >
-          {infoBanner ? (
-            <div className="note" role="status">
-              {infoBanner}
-            </div>
-          ) : null}
-
-          {serverError ? (
-            <div className="err-banner" role="alert">
-              {serverError}
-            </div>
-          ) : (
-            <Suspense fallback={null}>
-              <LoginQueryError />
-            </Suspense>
-          )}
-
-          {mode !== "reset" ? (
-            <>
-              <button
-                type="button"
-                className="btn-google"
-                disabled={googleLoading}
-                onClick={handleGoogleAuth}
-              >
-                <GoogleIcon />
-                <span>
-                  {googleLoading
-                    ? "Connecting to Google..."
-                    : mode === "signup"
-                      ? "Sign up with Google"
-                      : "Sign in with Google"}
-                </span>
-              </button>
-              <div className="divider-or">OR WITH EMAIL</div>
-            </>
-          ) : null}
-
-          {mode === "signup" ? (
-            <div id="nmw">
-              <FieldLabel htmlFor="nm" label="Full name" required />
-              <input
-                className={`fi ${authForm.formState.errors.name ? "fi-err" : ""}`}
-                id="nm"
-                type="text"
-                {...authForm.register("name", {
-                  required:
-                    mode === "signup" ? "Full name is required." : false,
-                  minLength: {
-                    value: 2,
-                    message: "Name must be at least 2 characters.",
-                  },
-                })}
-              />
-              <FieldError message={authForm.formState.errors.name?.message} />
-            </div>
-          ) : null}
-
-          <FieldLabel htmlFor="le" label="Email address" required />
-          <input
-            className={`fi ${authForm.formState.errors.email ? "fi-err" : ""}`}
-            id="le"
-            type="email"
-            placeholder="you@example.com"
-            {...authForm.register("email", {
-              required: "Email address is required.",
-              pattern: {
-                value: EMAIL_PATTERN,
-                message: "Enter a valid email address.",
-              },
-            })}
-          />
-          <FieldError message={authForm.formState.errors.email?.message} />
-
-          {mode !== "reset" ? (
-            <>
-              <FieldLabel htmlFor="lp" label="Password" required />
-              <input
-                className={`fi ${authForm.formState.errors.password ? "fi-err" : ""}`}
-                id="lp"
-                type="password"
-                {...authForm.register("password", {
-                  required: "Password is required.",
-                  minLength: {
-                    value: 6,
-                    message: "Password must be at least 6 characters.",
-                  },
-                })}
-              />
-              <FieldError
-                message={authForm.formState.errors.password?.message}
-              />
-            </>
-          ) : null}
-
-          <MagneticButton
-            type="submit"
-            className="btn"
-            disabled={authForm.formState.isSubmitting}
-            style={{
-              border: 0,
-              width: "100%",
-              justifyContent: "center",
-              marginTop: 24,
-            }}
-          >
-            {authForm.formState.isSubmitting
-              ? "Please wait..."
-              : mode === "signin"
-                ? "Sign in"
-                : mode === "signup"
-                  ? "Create account"
-                  : "Send reset link"}
-          </MagneticButton>
-
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              marginTop: 18,
-              fontSize: 13,
-            }}
-          >
-            {mode !== "reset" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("reset");
-                  setServerError("");
-                  authForm.clearErrors();
-                }}
-                style={{
-                  background: "none",
-                  border: 0,
-                  padding: 0,
-                  textDecoration: "underline",
-                  cursor: "pointer",
-                  color: "var(--mut)",
-                }}
-              >
-                Forgot password?
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setMode("signin")}
-                style={{
-                  background: "none",
-                  border: 0,
-                  padding: 0,
-                  textDecoration: "underline",
-                  cursor: "pointer",
-                  color: "var(--mut)",
-                }}
-              >
-                Back to sign in
-              </button>
-            )}
-            <Link
-              href="/adminlogin"
-              className="mut"
-              style={{ textDecoration: "underline" }}
-            >
-              Admin login →
-            </Link>
+    <main className="customer-auth">
+      <div className="customer-auth-layout">
+        <aside className="customer-auth-story" aria-label="Yoza Impex customer account benefits">
+          <Image src="/hero-all-sports.jpg" alt="" fill sizes="(max-width: 760px) 100vw, 54vw" />
+          <div className="customer-auth-story-copy">
+            <p className="customer-auth-kicker">YOZA IMPEX / PLAYER ACCOUNT</p>
+            <p className="d customer-auth-slogan">Stay in<br />the game.</p>
+            <p>Track your orders, manage delivery details, and review your gear.</p>
+            <Link href="/shop">Explore the store <span aria-hidden="true">↗</span></Link>
           </div>
-        </form>
+        </aside>
+        <section className="customer-auth-panel" aria-labelledby="customer-auth-title">
+          <header className="customer-auth-header">
+            <p className="customer-auth-kicker">Customer account</p>
+            <h1 id="customer-auth-title">Sign in or create an account</h1>
+            <p>Continue with Google to manage your orders and delivery details. If you’re new here, we’ll create your Yoza Impex account when you sign in.</p>
+          </header>
+          <div className="customer-auth-form">
+            {serverError ? <div className="err-banner" role="alert">{serverError}</div> : <Suspense fallback={null}><LoginQueryError /></Suspense>}
+            <button type="button" className="btn-google" disabled={googleLoading} onClick={handleGoogleAuth}>
+              <GoogleIcon />
+              <span>{googleLoading ? "Connecting to Google…" : "Continue with Google"}</span>
+            </button>
+            <div className="customer-auth-foot">
+              <Link href="/privacy" className="mut">Privacy policy</Link>
+              <Link href="/terms" className="mut">Terms &amp; conditions</Link>
+            </div>
+          </div>
+        </section>
       </div>
     </main>
   );

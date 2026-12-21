@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+import Image from "next/image";
+import { CatalogImageField, checkCatalogImage, IMAGE_ACCEPT } from "./CatalogImageField";
+import { CatalogDialog, ConfirmCatalogDelete } from "./CatalogDialog";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
 import { SmartImage } from "@/components/MotionPrimitives";
 import { useStore } from "@/context/StoreContext";
@@ -22,7 +25,8 @@ interface ProductFormValues {
   hoverImageUrl: string;
   tag: string;
   description: string;
-  sizes: string;
+  sizes: string[];
+  galleryUrls: string[];
   stock: string;
   featured: boolean;
 }
@@ -37,7 +41,8 @@ function getDefaults(categories: CategoryDoc[]): ProductFormValues {
     hoverImageUrl: "",
     tag: "",
     description: "",
-    sizes: "S, M, L, XL",
+    sizes: [],
+    galleryUrls: [],
     stock: "25",
     featured: true,
   };
@@ -53,12 +58,18 @@ export function ProductsManager({
   onRefresh: () => Promise<void>;
 }) {
   const { showToast } = useStore();
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<StoreProduct | null>(null);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [editingImageIndex, setEditingImageIndex] = useState(0);
   const [uploading, setUploading] = useState(false);
+  const [imagePending, setImagePending] = useState(false);
+  const [editorVersion, setEditorVersion] = useState(0);
+  const [sizeOptions, setSizeOptions] = useState<string[]>([]);
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -67,17 +78,31 @@ export function ProductsManager({
     defaultValues: getDefaults(categories),
   });
 
-  const handleUpload = async (
-    e: ChangeEvent<HTMLInputElement>,
-    field: "imageUrl" | "hoverImageUrl"
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const primary = useWatch({ control, name: "imageUrl" });
+  const gallery = useWatch({ control, name: "galleryUrls" });
+  const sizes = useWatch({ control, name: "sizes" });
+  const availableSizes = [...new Set(["One size", "XS", "S", "M", "L", "XL", "XXL", "XXXL", ...Array.from({ length: 18 }, (_, i) => String(i + 3)), ...sizeOptions, ...sizes])];
+
+  function resetEditor(values = getDefaults(categories)) {
+    setImagePending(false);
+    setEditorVersion((version) => version + 1);
+    reset(values);
+  }
+
+  const handleUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.currentTarget.files ?? []);
+    e.currentTarget.value = "";
+    if (!files.length) return;
+    if (gallery.length + files.length > 12) { showToast("Add up to 12 additional photos."); return; }
     setUploading(true);
     try {
-      const url = await uploadMediaFile(file, "products");
-      setValue(field, url, { shouldDirty: true });
-      showToast("Image uploaded to Storage ✓");
+      for (const file of files) (await checkCatalogImage(file)).close();
+      const uploaded = [...gallery];
+      for (const file of files) {
+        uploaded.push(await uploadMediaFile(file, "products"));
+        setValue("galleryUrls", [...uploaded], { shouldDirty: true });
+      }
+      showToast(`${files.length} gallery ${files.length === 1 ? "image" : "images"} uploaded`);
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -86,6 +111,7 @@ export function ProductsManager({
   };
 
   const onSubmit = async (values: ProductFormValues) => {
+    if (uploading || imagePending) return;
     try {
       const priceNum = Number(values.price);
       const oldPriceNum = values.oldPrice.trim()
@@ -103,7 +129,8 @@ export function ProductsManager({
             oldPriceNum && Number.isFinite(oldPriceNum)
               ? oldPriceNum
               : undefined,
-          imageUrl: values.imageUrl.trim() || undefined,
+          imageUrl: values.imageUrl.trim(),
+          galleryUrls: values.galleryUrls,
           hoverImageUrl: values.hoverImageUrl.trim() || undefined,
           imageIndex: editingImageIndex,
           tag: values.tag || undefined,
@@ -115,10 +142,7 @@ export function ProductsManager({
             { name: "Black", hex: "#0E1116" },
             { name: "Volt", hex: "#D6FF3F" },
           ],
-          sizes: values.sizes
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean),
+          sizes: values.sizes,
           stock: Number(values.stock) || 0,
           featured: values.featured,
         },
@@ -127,18 +151,21 @@ export function ProductsManager({
 
       await onRefresh();
       showToast(editingId ? "Product updated ✓" : "Product created ✓");
+      setEditorOpen(false);
       setEditingId(undefined);
       setEditingImageIndex(0);
-      reset(getDefaults(categories));
+      resetEditor();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not save product.");
     }
   };
 
   const handleEdit = (p: StoreProduct) => {
+    if (uploading || isSubmitting || imagePending) return;
     setEditingId(p.id);
     setEditingImageIndex(p.imageIndex);
-    reset({
+    setSizeOptions([...p.sizes]);
+    resetEditor({
       name: p.name,
       category: p.category,
       price: String(p.price),
@@ -147,55 +174,22 @@ export function ProductsManager({
       hoverImageUrl: p.hoverImageUrl || "",
       tag: p.tag || "",
       description: p.description,
-      sizes: p.sizes.join(", "),
+      sizes: [...p.sizes],
+      galleryUrls: [...(p.galleryUrls ?? [])],
       stock: String(p.stock ?? 25),
       featured: p.featured ?? true,
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleDelete = async (p: StoreProduct) => {
-    if (!window.confirm(`Delete "${p.name}"?`)) return;
-    try {
-      await removeProduct(p.id);
-      await onRefresh();
-      showToast("Product deleted");
-      if (editingId === p.id) {
-        setEditingId(undefined);
-        reset(getDefaults(categories));
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Delete failed.");
-    }
+    setEditorOpen(true);
   };
 
   return (
-    <div className="admin-split">
-      <form className="box" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <h2 className="d" style={{ fontSize: 32 }}>
-            {editingId ? "Edit product" : "New product"}
-          </h2>
-          {editingId ? (
-            <button
-              type="button"
-              className="ch"
-              onClick={() => {
-                setEditingId(undefined);
-                reset(getDefaults(categories));
-              }}
-            >
-              Cancel edit
-            </button>
-          ) : null}
-        </div>
-
+    <div className="adm-catalog-list">
+      <div className="adm-catalog-toolbar">
+        <div><h2>Products</h2><p className="mut">{products.length} {products.length === 1 ? "product" : "products"}</p></div>
+        <button type="button" className="btn" onClick={() => { setEditingId(undefined); setEditingImageIndex(0); setSizeOptions([]); resetEditor(); setEditorOpen(true); }}>Add product</button>
+      </div>
+      {editorOpen && <CatalogDialog title={editingId ? "Edit product" : "Add product"} busy={uploading || isSubmitting || imagePending} onDismiss={() => setEditorOpen(false)}>
+      <form className="adm-editor adm-dialog-form" onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldLabel htmlFor="p-name" label="Product name" required />
         <input
           className={`fi ${errors.name ? "fi-err" : ""}`}
@@ -260,8 +254,13 @@ export function ProductsManager({
 
         <div className="two-fields">
           <div>
-            <FieldLabel htmlFor="p-sizes" label="Sizes (comma-separated)" />
-            <input className="fi" id="p-sizes" type="text" {...register("sizes")} />
+            <span className="l adm-field-label" id="p-sizes-label">Sizes</span>
+            <details className="adm-size-picker">
+              <summary aria-labelledby="p-sizes-label p-sizes-summary" id="p-sizes-summary">{sizes.length ? sizes.join(", ") : "Select sizes"}</summary>
+              <div className="adm-size-options" role="group" aria-labelledby="p-sizes-label">
+                {availableSizes.map((size) => <label key={size}><input type="checkbox" checked={sizes.includes(size)} disabled={isSubmitting} onChange={(event) => setValue("sizes", event.target.checked ? [...sizes, size] : sizes.filter((value) => value !== size), { shouldDirty: true })} />{size}</label>)}
+              </div>
+            </details>
           </div>
           <div>
             <FieldLabel htmlFor="p-stock" label="Stock" required />
@@ -279,40 +278,16 @@ export function ProductsManager({
           </div>
         </div>
 
-        <FieldLabel
-          htmlFor="p-img"
-          label="Primary image URL (or upload below)"
-        />
-        <input
-          className="fi"
-          id="p-img"
-          type="url"
-          placeholder="https://..."
-          {...register("imageUrl")}
-        />
-        <input
-          type="file"
-          accept="image/*"
-          disabled={uploading}
-          onChange={(e) => handleUpload(e, "imageUrl")}
-          style={{ marginTop: 8, fontSize: 13 }}
-        />
-
-        <FieldLabel htmlFor="p-hover" label="Hover image URL (optional)" />
-        <input
-          className="fi"
-          id="p-hover"
-          type="url"
-          placeholder="https://..."
-          {...register("hoverImageUrl")}
-        />
-        <input
-          type="file"
-          accept="image/*"
-          disabled={uploading}
-          onChange={(e) => handleUpload(e, "hoverImageUrl")}
-          style={{ marginTop: 8, fontSize: 13 }}
-        />
+        <input type="hidden" {...register("imageUrl", { validate: (value) => Boolean(value.trim()) || "Add and apply a primary product image." })} />
+        <CatalogImageField key={editorVersion} id="p-img" label="Primary product image" folder="products" value={primary} disabled={isSubmitting || uploading} onBusy={setImagePending} onChange={(url) => setValue("imageUrl", url, { shouldDirty: true, shouldValidate: true })} />
+        <FieldError message={errors.imageUrl?.message} />
+        <div className="adm-media-field">
+          <FieldLabel htmlFor="p-gallery" label="Gallery images (optional)" />
+          <p className="adm-hint">Select multiple photos for details and alternate angles. Up to 12 additional images.</p>
+          <input id="p-gallery" type="file" accept={IMAGE_ACCEPT} multiple disabled={uploading || isSubmitting || imagePending} onChange={handleUpload} />
+          {uploading && <p role="status">Uploading gallery images…</p>}
+          {gallery.length > 0 && <ul className="adm-gallery-list">{gallery.map((url, index) => <li key={`${url}-${index}`}><div><Image src={url} alt={`Gallery photo ${index + 1}`} fill sizes="76px" unoptimized /></div><button type="button" className="ch" disabled={uploading || isSubmitting} aria-label={`Remove gallery photo ${index + 1}`} onClick={() => setValue("galleryUrls", gallery.filter((_, i) => i !== index), { shouldDirty: true })}>Remove</button></li>)}</ul>}
+        </div>
 
         <FieldLabel htmlFor="p-desc" label="Description" required />
         <textarea
@@ -335,7 +310,7 @@ export function ProductsManager({
         <button
           type="submit"
           className="btn"
-          disabled={isSubmitting || uploading}
+          disabled={isSubmitting || uploading || imagePending}
           style={{ width: "100%", justifyContent: "center", marginTop: 20 }}
         >
           {isSubmitting
@@ -345,19 +320,13 @@ export function ProductsManager({
               : "Create product"}
         </button>
       </form>
+      </CatalogDialog>}
 
-      <div style={{ display: "grid", gap: 12 }}>
+      <div className="adm-catalog-rows">
         {products.map((p) => (
           <div
             key={p.id}
-            className="box"
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 14,
-              padding: 16,
-            }}
+            className="adm-catalog-row"
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div
@@ -390,6 +359,7 @@ export function ProductsManager({
               <button
                 type="button"
                 className="ch"
+                disabled={uploading || isSubmitting || imagePending}
                 onClick={() => handleEdit(p)}
               >
                 Edit
@@ -397,7 +367,8 @@ export function ProductsManager({
               <button
                 type="button"
                 className="ch"
-                onClick={() => handleDelete(p)}
+                disabled={uploading || isSubmitting || imagePending}
+                onClick={() => setDeleteTarget(p)}
                 style={{ color: "#991B1B", borderColor: "#FCA5A5" }}
               >
                 Delete
@@ -405,7 +376,13 @@ export function ProductsManager({
             </div>
           </div>
         ))}
+        {products.length === 0 && <p className="adm-empty-catalog">No products yet. Add one to get started.</p>}
       </div>
+      {deleteTarget && <ConfirmCatalogDelete kind="product" name={deleteTarget.name} onDismiss={() => setDeleteTarget(null)} onConfirm={async () => {
+        await removeProduct(deleteTarget.id);
+        showToast("Product deleted");
+        void onRefresh().catch(() => showToast("Deleted. Refresh the list to see the change."));
+      }} />}
     </div>
   );
 }

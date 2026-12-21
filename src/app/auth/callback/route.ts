@@ -2,29 +2,26 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
+function redirectOnStorefront(path: string, error?: string) {
+  const location = error ? `${path}?${new URLSearchParams({ error })}` : path;
+  return new NextResponse(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
+}
+
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next") || "/login";
   const requireAdmin = url.searchParams.get("require_admin") === "1";
+  const errorPage = requireAdmin ? "/adminlogin" : "/login";
 
   if (!code) {
-    return NextResponse.redirect(
-      new URL("/login?error=missing_code", url.origin)
-    );
+    return redirectOnStorefront(errorPage, url.searchParams.get("error") === "access_denied" ? "access_denied" : "missing_code");
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error || !data.user) {
-    const target = requireAdmin ? "/adminlogin" : "/login";
-    return NextResponse.redirect(
-      new URL(
-        `${target}?error=${encodeURIComponent(error?.message || "oauth_failed")}`,
-        url.origin
-      )
-    );
+    return redirectOnStorefront(errorPage, "oauth_failed");
   }
 
   const user = data.user;
@@ -69,18 +66,13 @@ export async function GET(request: NextRequest) {
 
   if (disabled) {
     await supabase.auth.signOut();
-    return NextResponse.redirect(
-      new URL("/login?error=account_suspended", url.origin)
-    );
+    return redirectOnStorefront("/login", "account_suspended");
   }
 
   if (requireAdmin && role !== "admin") {
     await supabase.auth.signOut();
-    return NextResponse.redirect(
-      new URL("/adminlogin?error=not_admin", url.origin)
-    );
+    return redirectOnStorefront("/adminlogin", "not_admin");
   }
 
-  const safeNext = next.startsWith("/") ? next : "/login";
-  return NextResponse.redirect(new URL(safeNext, url.origin));
+  return redirectOnStorefront(requireAdmin ? "/admin" : "/login");
 }

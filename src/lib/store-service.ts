@@ -229,7 +229,7 @@ export async function uploadMediaFile(
   folder: "products" | "categories" | "blogs" | "seo"
 ): Promise<string> {
   const supabase = createClient();
-  const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+  const safeName = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
   const path = `${folder}/${safeName}`;
   const { error } = await supabase.storage.from("media").upload(path, file, {
     upsert: false,
@@ -378,6 +378,7 @@ export async function saveProduct(
   product: Omit<StoreProduct, "id" | "createdAt" | "updatedAt">,
   existingId?: string
 ): Promise<string> {
+  if (!product.imageUrl?.trim()) throw new Error("A primary product image is required.");
   const supabase = createClient();
   const id = existingId || crypto.randomUUID();
   const now = new Date().toISOString();
@@ -434,6 +435,10 @@ export async function saveCategory(
   category: Omit<CategoryDoc, "id" | "createdAt" | "updatedAt">,
   existingId?: string
 ): Promise<string> {
+  if (!category.imageUrl?.trim()) throw new Error("A category image is required.");
+  if (!category.name.trim() || !category.description.trim() || !Number.isInteger(category.order) || category.order < 1 || ![0, 1, 2, 3, 4].includes(category.gradientIndex) || typeof category.active !== "boolean") {
+    throw new Error("Complete all category fields before saving.");
+  }
   const supabase = createClient();
   const slug = category.slug || slugify(category.name);
   const id = existingId || slug;

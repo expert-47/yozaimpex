@@ -323,8 +323,8 @@ export default function AdminDashboardPage() {
               ☰
             </button>
             <div>
-              <span className="adm-eyebrow-dark">YOZAIMPEX CONTROL ROOM</span>
-              <h1 className="d adm-page-title">{activeMeta.heading}</h1>
+              <span className="adm-eyebrow-dark">Store administration</span>
+              <h1 className="adm-page-title">{activeMeta.heading}</h1>
             </div>
           </div>
 
@@ -353,33 +353,33 @@ export default function AdminDashboardPage() {
             {activeMeta.subtitle}
           </p>
 
-          <div className="adm-kpis">
-            <div className="adm-kpi-card accent-blue">
+          {tab === "orders" && <div className="adm-kpis">
+            <div className="adm-kpi-card">
               <span>ACTIVE ORDERS</span>
-              <b className="d">{metrics.activeOrders}</b>
+              <b>{metrics.activeOrders}</b>
               <small>Awaiting fulfillment</small>
             </div>
-            <div className="adm-kpi-card accent-volt">
+            <div className="adm-kpi-card">
               <span>TOTAL REVENUE</span>
-              <b className="d">${metrics.revenue}</b>
+              <b>${metrics.revenue}</b>
               <small>Non-cancelled orders</small>
             </div>
-            <div className="adm-kpi-card accent-ink">
+            <div className="adm-kpi-card">
               <span>REGISTERED USERS</span>
-              <b className="d">{users.length}</b>
+              <b>{users.length}</b>
               <small>Customer &amp; admin accounts</small>
             </div>
-            <div className="adm-kpi-card accent-emerald">
+            <div className="adm-kpi-card">
               <span>CATALOG ITEMS</span>
-              <b className="d">{products.length}</b>
+              <b>{products.length}</b>
               <small>{categories.length} sport categories</small>
             </div>
-            <div className="adm-kpi-card accent-coral">
+            <div className="adm-kpi-card">
               <span>PUBLISHED BLOGS</span>
-              <b className="d">{metrics.publishedBlogs}</b>
+              <b>{metrics.publishedBlogs}</b>
               <small>{blogs.length} total posts</small>
             </div>
-          </div>
+          </div>}
 
           <section className="adm-stage">
             {tab === "orders" ? (

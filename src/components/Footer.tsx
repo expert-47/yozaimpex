@@ -140,7 +140,6 @@ export function Footer() {
               <Link href="/shipping-returns">Shipping &amp; returns</Link>
             </li>
             <li>
-              <Link href="/adminlogin">Admin portal</Link>
             </li>
           </ul>
           <h3 style={{ marginTop: 24 }}>WE ACCEPT</h3>
@@ -169,10 +168,6 @@ export function Footer() {
             Back to top ↑
           </a>
         </nav>
-      </div>
-
-      <div className="d wm" aria-hidden="true">
-        Yozaimpex
       </div>
     </footer>
   );

@@ -6,14 +6,14 @@
    This creates all tables (`profiles`, `categories`, `products`, `reviews`, `orders`, `blogs`, `site_content`), Row Level Security policies, automatic profile triggers, rating triggers, and the public `media` Storage bucket.
 
 ## 2. Configure Auth Redirect URLs
-1. Go to **Authentication → URL Configuration**.
-2. Set **Site URL** to `http://localhost:3000`.
-3. Add `http://localhost:3000/auth/callback` and `http://localhost:3000/**` to **Redirect URLs**.
+1. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to the canonical production storefront origin (use `http://localhost:3000` for a local-only project).
+2. Add the exact `/auth/callback` URL for each origin where customers can sign in: production, the Vercel branch preview, and `http://localhost:3000/auth/callback` if needed. Use the same storefront origin to start and finish OAuth, because the session exchange uses a browser cookie.
 
-## 3. Enable Email & Google Providers (Customer Sign In)
-- **Email:** Enabled by default under **Authentication → Providers → Email**.
-  - Turn **Confirm email** OFF if you want instant sign-in during local testing, or keep it ON for email verification links.
-- **Google OAuth:** Under **Authentication → Providers → Google**, toggle ON and paste your Google OAuth **Client ID** and **Client Secret** (with Authorized redirect URI `https://cqaokgjztgwqqyncdusx.supabase.co/auth/v1/callback`).
+## 3. Enable Google OAuth for customer accounts
+- Create or configure a **Web application** OAuth client in Google Cloud. Its **Authorized redirect URI** must be the callback URL shown by the Supabase Google provider, usually `https://<project-ref>.supabase.co/auth/v1/callback` (not the Vercel URL).
+- Enable **Google** under **Supabase → Authentication → Providers** and enter the Google client ID and secret there. Do not add the secret to frontend environment variables. If the Google consent screen is in testing mode, add the Google accounts that will test sign-in.
+- Customer sign-in starts on `/login`. Google returns to Supabase, then Supabase returns to that storefront origin at `/auth/callback`. The callback exchanges the code for a session and redirects to `/login` to show the customer account. The same button handles both first-time signup and returning customers. Verify both with a browser before enabling it for customers.
+- Email/password registration and reset are not shown on the customer login page. The separate admin login is unchanged.
 
 ## 4. Hardcoded Admin Login (`/adminlogin`)
 Admin credentials are configured server-side in `.env.local` (`ADMIN_EMAIL` and `ADMIN_PASSWORD`).

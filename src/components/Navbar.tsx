@@ -3,9 +3,7 @@
 import {
   AnimatePresence,
   motion,
-  useMotionValueEvent,
   useReducedMotion,
-  useScroll,
 } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,46 +17,58 @@ const NAV_LINKS = [
   { href: "/shop", label: "Shop" },
   { href: "/collections", label: "Collections" },
   { href: "/about", label: "About" },
+  { href: "/blog", label: "Blogs" },
   { href: "/login", label: "Account" },
 ];
+
+const PRIMARY_LINKS = NAV_LINKS.filter(({ href }) => href !== "/login");
+
+function NavIcon({ kind }: { kind: "bag" | "account" }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {kind === "bag" ? <><path d="M5 8h14l1 13H4L5 8Z" /><path d="M9 9V6a3 3 0 0 1 6 0v3" /></> : <><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></>}
+  </svg>;
+}
 
 export function Navbar() {
   const { count } = useStore();
   const { isAdmin } = useAuth();
-  const { scrollY } = useScroll();
   const reduced = useReducedMotion();
   const pathname = usePathname();
-  const lastY = useRef(0);
-  const [hidden, setHidden] = useState(false);
+  const isCurrent = (href: string) => pathname === href || (href !== "/" && pathname?.startsWith(`${href}/`));
   const [menuOpen, setMenuOpen] = useState(false);
+  const drawer = useRef<HTMLElement>(null);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
+    const trigger = menuToggle.current;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    closeButton.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMenuOpen(false);
+      if (e.key !== "Tab") return;
+      const items = drawer.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled])");
+      if (!items?.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
+    const desktop = window.matchMedia("(min-width: 901px)");
+    const onResize = () => { if (desktop.matches) setMenuOpen(false); };
+    desktop.addEventListener("change", onResize);
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", onKeyDown);
+      desktop.removeEventListener("change", onResize);
+      if (!desktop.matches) trigger?.focus();
     };
   }, [menuOpen]);
 
   const isAdminRoute = pathname?.startsWith("/admin");
-
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    if (menuOpen) {
-      lastY.current = latest;
-      return;
-    }
-    const shouldHide = latest > lastY.current && latest > 200;
-    if (shouldHide !== hidden) {
-      setHidden(shouldHide);
-    }
-    lastY.current = latest;
-  });
 
   if (isAdminRoute) {
     return null;
@@ -66,35 +76,32 @@ export function Navbar() {
 
   return (
     <>
-      <motion.nav
-        id="nv"
-        className="nv"
-        animate={reduced ? undefined : { y: hidden ? "-120%" : "0%" }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <Link href="/" onClick={() => setMenuOpen(false)}>
-          <BrandLogo variant="adaptive" size="md" />
+      <nav id="nv" className="nv" aria-label="Main navigation">
+        <Link href="/" className="nv-brand" aria-label="Yoza Impex home" onClick={() => setMenuOpen(false)}>
+          <BrandLogo variant="adaptive" size="sm" />
         </Link>
 
         <div className="nv-links">
-          {NAV_LINKS.map((item) => (
-            <Link key={item.href} href={item.href}>
+          {PRIMARY_LINKS.map((item) => (
+            <Link key={item.href} href={item.href} aria-current={isCurrent(item.href) ? (pathname === item.href ? "page" : "location") : undefined}>
               {item.label}
             </Link>
           ))}
-          {isAdmin ? <Link href="/admin">Admin</Link> : null}
-          <Link href="/cart">Cart ({count})</Link>
         </div>
 
-        <div className="nv-mobile">
-          <Link href="/cart" onClick={() => setMenuOpen(false)}>
-            Cart ({count})
+        <div className="nv-actions">
+          {isAdmin ? <Link className="nv-account" href="/admin">Admin</Link> : null}
+          <Link className="nv-account" href="/login" aria-current={pathname === "/login" ? "page" : undefined}><NavIcon kind="account" /> Account</Link>
+          <Link className="nv-cart" href="/cart" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`} onClick={() => setMenuOpen(false)}>
+            <NavIcon kind="bag" /><span className="nv-cart-label">Cart</span><span className="nv-cart-count">{count}</span>
           </Link>
           <button
             type="button"
+            ref={menuToggle}
             className="nv-toggle"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
+            aria-controls={menuOpen ? "nv-drawer" : undefined}
             onClick={() => setMenuOpen((prev) => !prev)}
           >
             <svg
@@ -114,7 +121,7 @@ export function Navbar() {
             <span>Menu</span>
           </button>
         </div>
-      </motion.nav>
+      </nav>
 
       <AnimatePresence>
         {menuOpen ? (
@@ -129,6 +136,8 @@ export function Navbar() {
               aria-hidden="true"
             />
             <motion.aside
+              ref={drawer}
+              id="nv-drawer"
               className="nv-sidebar"
               role="dialog"
               aria-modal="true"
@@ -136,7 +145,7 @@ export function Navbar() {
               initial={reduced ? { opacity: 1 } : { x: "100%" }}
               animate={{ x: 0 }}
               exit={reduced ? { opacity: 0 } : { x: "100%" }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: reduced ? 0 : 0.35, ease: [0.16, 1, 0.3, 1] }}
             >
               <div className="nv-sidebar-head">
                 <Link href="/" onClick={() => setMenuOpen(false)}>
@@ -144,6 +153,7 @@ export function Navbar() {
                 </Link>
                 <button
                   type="button"
+                  ref={closeButton}
                   className="nv-close"
                   aria-label="Close menu"
                   onClick={() => setMenuOpen(false)}
@@ -164,7 +174,7 @@ export function Navbar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`d ${pathname === item.href ? "active" : ""}`}
+                    className={`d ${isCurrent(item.href) ? "active" : ""}`}
                     onClick={() => setMenuOpen(false)}
                   >
                     {item.label}

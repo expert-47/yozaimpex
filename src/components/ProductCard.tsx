@@ -33,13 +33,9 @@ export function ProductCard({ product }: { product: CardProduct }) {
           imageIndexOrId={product.imageIndex}
           alt={product.name}
         />
-        <span className="a">
-          <SmartImage
-            src={customHoverUrl || customImageUrl}
-            imageIndexOrId={product.imageIndex + 3}
-            alt=""
-          />
-        </span>
+        {customHoverUrl && <span className="a">
+          <SmartImage src={customHoverUrl} imageIndexOrId={product.imageIndex} alt="" />
+        </span>}
         {product.tag ? <em className="tg">{product.tag}</em> : null}
         <button
           type="button"

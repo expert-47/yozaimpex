@@ -7,11 +7,8 @@ export const metadata = {
 export default function NotFound() {
   return (
     <main>
-      <div style={{ textAlign: "center", padding: "200px 5vw 60px" }}>
-        <h1
-          className="d"
-          style={{ fontSize: "clamp(100px,25vw,360px)", color: "var(--heat)" }}
-        >
+      <div className="store-status">
+        <h1 className="store-page-title">
           404
         </h1>
         <p className="mut" style={{ fontSize: 20 }}>
