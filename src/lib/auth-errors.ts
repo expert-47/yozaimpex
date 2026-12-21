@@ -25,6 +25,16 @@ export function formatAuthError(err: unknown): string {
   if (lower.includes("password should be at least")) {
     return "Password must be at least 6 characters.";
   }
+  if (
+    lower.includes("rate limit") ||
+    lower.includes("too many requests") ||
+    lower.includes("email rate limit")
+  ) {
+    return "Too many emails sent. Wait a few minutes, then try again.";
+  }
+  if (lower.includes("email address invalid")) {
+    return "Enter a valid email address.";
+  }
 
   return rawMessage || "Authentication failed.";
 }
