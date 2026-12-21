@@ -2231,3 +2231,22 @@ details.acc p {
   .home-rail-track { grid-auto-columns: 76%; gap: 10px; }
   .home-rail-drop .home-rail-track { grid-auto-columns: 48%; }
 }
+
+/* Pick your game: vertical scroll drives the original horizontal sequence. */
+.hs { position: relative; }
+.hs-s { display: flex; flex-direction: column; justify-content: center; gap: 24px; padding-block: 28px; }
+.hs-t { display: flex; gap: 24px; padding-inline: 5vw; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 5vw; }
+.pn { flex: 0 0 min(68vw, 760px); height: 62svh; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; justify-content: space-between; position: relative; isolation: isolate; overflow: hidden; color: #fff; scroll-snap-align: start; }
+.pn .d { font-size: clamp(2rem, 8vw, 8.75rem); overflow-wrap: anywhere; }
+.pn i { font-style: normal; font-weight: 700; }
+.pn img { object-fit: cover; z-index: -2; }
+.pn::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 40%, #000b); }
+@media (prefers-reduced-motion: no-preference) {
+  .hs-scrollable { height: 420svh; }
+  .hs-scrollable .hs-s { position: sticky; top: 0; height: 100svh; overflow: clip; padding-top: 68px; }
+  .hs-scrollable .hs-t { overflow: visible; scroll-snap-type: none; }
+}
+@media (max-width: 700px) {
+  .pn { flex: 0 0 80vw; height: 52svh; padding: 24px; border-radius: 22px; }
+  .hs-s { gap: 16px; }
+}

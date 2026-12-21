@@ -115,6 +115,35 @@ export function HomeClient() {
   const { scrollY } = useScroll();
   const marqueeX = useTransform(scrollY, (v) => -((v * 0.5) % 1200));
 
+  // Horizontal sports section
+  const sportsRef = useRef<HTMLElement>(null);
+  const sportsTrackRef = useRef<HTMLDivElement>(null);
+  const [sportsTravel, setSportsTravel] = useState(0);
+  const { scrollYProgress: sportsProgress } = useScroll({
+    target: sportsRef,
+    offset: ["start start", "end end"],
+  });
+
+  useEffect(() => {
+    const measure = () => {
+      if (!sportsTrackRef.current) return;
+      const travel = Math.max(
+        0,
+        sportsTrackRef.current.scrollWidth - sportsTrackRef.current.clientWidth
+      );
+      setSportsTravel(travel);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [categories]);
+
+  const sportsX = useTransform(
+    sportsProgress,
+    [0, 1],
+    ["0px", `-${sportsTravel}px`]
+  );
+
   // Best sellers filter tabs
   const [activeTab, setActiveTab] = useState<string>("All");
   const [gridFading, setGridFading] = useState(false);
@@ -262,15 +291,52 @@ export function HomeClient() {
         </HomeRevealItem>
       </section>
 
-      <HomeRail id="sports" title="Pick your game" eyebrow="Shop by sport"
-        action={<Link href="/collections">All collections <span aria-hidden="true">↗</span></Link>}
-        items={activeSports.map((panel) => ({
-          key: panel.id,
-          content: <Link href={`/shop?cat=${encodeURIComponent(panel.name)}`} className="home-sport-card" style={{ background: getGradientStyle(panel.gradientIndex) }}>
-            <SmartImage src={panel.imageUrl} imageIndexOrId={panel.imageIndex} width={900} />
-            <h3>{panel.name}</h3><span aria-hidden="true">↗</span>
-          </Link>,
-        }))} />
+      <section className={`hs${sportsTravel > 0 ? " hs-scrollable" : ""}`} id="sports" aria-labelledby="sports-title" ref={sportsRef}>
+        <div className="hs-s">
+          <Reveal className="pad">
+            <span className="mut">SHOP BY SPORT</span>
+            <h2
+              id="sports-title"
+              className="d"
+              style={{ fontSize: "clamp(40px,6vw,90px)", marginTop: 8 }}
+            >
+              Pick your game
+            </h2>
+          </Reveal>
+          <motion.div
+            className="hs-t"
+            id="ht"
+            ref={sportsTrackRef}
+            style={
+              reduced
+                ? undefined
+                : sportsTravel > 0
+                  ? { x: sportsX }
+                  : undefined
+            }
+          >
+            {activeSports.map((panel, idx) => (
+              <Link
+                key={panel.id}
+                href={`/shop?cat=${encodeURIComponent(panel.name)}`}
+                className="pn"
+                style={{ background: getGradientStyle(panel.gradientIndex) }}
+              >
+                <SmartImage
+                  src={panel.imageUrl}
+                  imageIndexOrId={panel.imageIndex}
+                  alt={panel.name}
+                  width={900}
+                />
+                <i>
+                  0{idx + 1} / 0{activeSports.length}
+                </i>
+                <h3 className="d">{panel.name}</h3>
+              </Link>
+            ))}
+          </motion.div>
+        </div>
+      </section>
 
       <HomeRail id="drop" title="The drop" eyebrow="Featured gear"
         action={<Link href="/shop">Shop all gear <span aria-hidden="true">↗</span></Link>}
