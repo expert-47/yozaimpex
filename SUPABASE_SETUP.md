@@ -39,6 +39,16 @@ Uses **Supabase built-in email** by default (no custom SMTP required). Optional 
 4. Forgot password → new password → land on `/profile`.
 5. Google still works from `/login` and lands on `/profile`.
 
+### If a confirmation link shows “invalid or has expired”
+Email links carry a **single-use token** that expires quickly. When the verify step fails, Supabase redirects back with `error=access_denied` (its OAuth mapping of HTTP 403) plus `error_code=otp_expired` and `error_description=Email link is invalid or has expired` — the app forwards and translates all three, so the user sees an email-specific message (never the Google one).
+
+Common reasons the token is already spent before the user clicks:
+- An **email/security scanner prefetched the link** (Safe Links, corporate gateways — Supabase names this the most common cause). The scan confirms the account; the human click then fails, but **signing in with email + password still works**.
+- The user opened an **older email** after a newer sign-up or “Resend email” (newer tokens invalidate older ones).
+- The link was clicked twice.
+
+The message tells the user to just sign in if the account is already confirmed. To harden against scanners, edit **Authentication → Email Templates → Confirm signup** to link to your own page with `{{ .TokenHash }}` (verify only when the user presses a button) or show the 6-digit `{{ .Token }}` code instead — see Supabase’s “Email templates” docs.
+
 If emails do not arrive, check Supabase **Authentication → Logs** and rate limits. Custom SMTP is only needed for `@yourdomain` sender branding.
 
 ## 4. Enable Google OAuth for customer accounts
