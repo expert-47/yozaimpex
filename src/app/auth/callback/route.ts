@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
       ? nextParam
       : requireAdmin
         ? "/admin"
-        : "/login";
+        : "/profile";
 
   return redirectOnStorefront(safeNext);
 }

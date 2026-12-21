@@ -27,24 +27,24 @@ Uses **Supabase built-in email** by default (no custom SMTP required). Optional 
 | Action | What happens |
 |--------|----------------|
 | **Sign up** (name, email, password) | `signUp` → Supabase sends confirmation email → user sees “check your inbox” on `/login`. |
-| **Confirm email** | Link → `/auth/callback?code=…&next=/login?verified=1` → session created → `profiles` row (trigger + callback) → redirect to `/login` account view. |
-| **Sign in** (email, password) | `signInWithPassword` → load `profiles` → account dashboard on `/login`. |
-| **Forgot password** | Reset email → link → `/auth/callback` → `/login?recovery=1` → user sets new password → account dashboard. |
-| **Google** | Same as before: `/login` → Google → `/auth/callback` → `/login`. |
+| **Confirm email** | Link → `/auth/callback?code=…&next=/login?verified=1` → session created → `profiles` row (trigger + callback) → “Email verified” toast → redirected to `/profile`. |
+| **Sign in** (email, password) | `signInWithPassword` → load `profiles` → redirected to `/profile` (My Orders / Account Information). |
+| **Forgot password** | Reset email → link → `/auth/callback` → `/login?recovery=1` → user sets new password → redirected to `/profile`. |
+| **Google** | Same as before: `/login` → Google → `/auth/callback` → `/profile`. |
 
 ### Test checklist
 1. Sign up with a real inbox → receive Supabase email (check spam).
-2. Click confirm link → land signed in on `/login`.
-3. Sign out → sign in with email/password.
-4. Forgot password → new password → sign in again.
-5. Google still works from `/login`.
+2. Click confirm link → “Email verified” toast → land signed in on `/profile`.
+3. Sign out → sign in with email/password → land on `/profile`.
+4. Forgot password → new password → land on `/profile`.
+5. Google still works from `/login` and lands on `/profile`.
 
 If emails do not arrive, check Supabase **Authentication → Logs** and rate limits. Custom SMTP is only needed for `@yourdomain` sender branding.
 
 ## 4. Enable Google OAuth for customer accounts
 - Create or configure a **Web application** OAuth client in Google Cloud. Its **Authorized redirect URI** must be the callback URL shown by the Supabase Google provider, usually `https://<project-ref>.supabase.co/auth/v1/callback` (not your Vercel URL).
 - Enable **Google** under **Supabase → Authentication → Providers** and enter the Google client ID and secret there. Do not add the secret to frontend environment variables. If the Google consent screen is in testing mode, add the Google accounts that will test sign-in.
-- Customer sign-in starts on `/login`. Google returns to Supabase, then Supabase returns to that storefront origin at `/auth/callback`. The callback exchanges the code for a session and redirects to `/login` to show the customer account.
+- Customer sign-in starts on `/login`. Google returns to Supabase, then Supabase returns to that storefront origin at `/auth/callback`. The callback exchanges the code for a session and redirects to `/profile` to show the customer account (unless the link carries an explicit `next=`, which the callback honors). The same button handles both first-time signup and returning customers. Verify both with a browser before enabling it for customers.
 
 ## 5. Hardcoded Admin Login (`/adminlogin`)
 Admin credentials are configured server-side in `.env.local` (`ADMIN_EMAIL` and `ADMIN_PASSWORD`).
@@ -62,3 +62,8 @@ where lower(email) = lower('admin@manazer.com');
 1. Restart `yarn dev` if it was already running before `.env.local` was updated.
 2. Sign in at `/adminlogin` → `/admin`.
 3. Click **Seed starter catalog** in the top bar to populate the initial 12 products, 5 categories, and default Site & SEO settings.
+
+## 7. Customer Profile Photos (`/profile` avatars)
+Signed-in customers manage their account at `/profile` (Google sign-in and email sign-in redirect there automatically). The **Account Information** tab lets them upload a face-cropped photo that is always re-encoded as a JPEG under **200 KB**.
+
+Avatar uploads go to the `media` bucket under `avatars/<user-id>/`. If your project was set up before this feature, run the **section 9** policies from `supabase/schema.sql` once in the SQL Editor (they are `drop policy if exists` + `create policy`, so re-running the whole file is safe). Until then, uploads still work: the app falls back to storing the compressed photo directly on the `profiles.photo_url` row.

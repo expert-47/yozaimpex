@@ -134,7 +134,7 @@ export default function CheckoutPage() {
                 marginTop: 20,
               }}
             >
-              <Link href="/login" className="btn">
+              <Link href="/profile" className="btn">
                 Track order status
               </Link>
               <Link href="/shop" className="btn ghost">

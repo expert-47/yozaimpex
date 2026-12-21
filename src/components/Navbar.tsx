@@ -31,10 +31,17 @@ function NavIcon({ kind }: { kind: "bag" | "account" }) {
 
 export function Navbar() {
   const { count } = useStore();
-  const { isAdmin } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const reduced = useReducedMotion();
   const pathname = usePathname();
   const isCurrent = (href: string) => pathname === href || (href !== "/" && pathname?.startsWith(`${href}/`));
+  const accountHref = user ? "/profile" : "/login";
+  const accountLabel = user ? "Profile" : "Account";
+  const navLinks = user
+    ? NAV_LINKS.map((item) =>
+        item.href === "/login" ? { ...item, href: "/profile", label: "Profile" } : item
+      )
+    : NAV_LINKS;
   const [menuOpen, setMenuOpen] = useState(false);
   const drawer = useRef<HTMLElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -91,7 +98,19 @@ export function Navbar() {
 
         <div className="nv-actions">
           {isAdmin ? <Link className="nv-account" href="/admin">Admin</Link> : null}
-          <Link className="nv-account" href="/login" aria-current={pathname === "/login" ? "page" : undefined}><NavIcon kind="account" /> Account</Link>
+          <Link
+            className="nv-account"
+            href={accountHref}
+            aria-current={pathname === accountHref ? "page" : undefined}
+          >
+            {profile?.photoURL ? (
+              // eslint-disable-next-line @next/next/no-img-element -- customer photos are plain, unoptimized URLs
+              <img src={profile.photoURL} alt="" className="nv-avatar" />
+            ) : (
+              <NavIcon kind="account" />
+            )}
+            {accountLabel}
+          </Link>
           <Link className="nv-cart" href="/cart" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`} onClick={() => setMenuOpen(false)}>
             <NavIcon kind="bag" /><span className="nv-cart-label">Cart</span><span className="nv-cart-count">{count}</span>
           </Link>
@@ -170,7 +189,7 @@ export function Navbar() {
                 >
                   Home
                 </Link>
-                {NAV_LINKS.map((item) => (
+                {navLinks.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}

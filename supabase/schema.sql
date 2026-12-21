@@ -353,3 +353,36 @@ drop policy if exists "Admin update delete media" on storage.objects;
 create policy "Admin update delete media"
   on storage.objects for delete
   using (bucket_id = 'media' and public.is_admin());
+
+-- 9. Customer profile photos (avatars)
+-- Any signed-in customer may manage files inside their own avatars/<uid>/ folder.
+-- (Re-run this section if avatar uploads fail with a row-level security error.)
+drop policy if exists "Customers manage own avatars" on storage.objects;
+create policy "Customers manage own avatars"
+  on storage.objects for insert
+  with check (
+    bucket_id = 'media'
+    and auth.uid() is not null
+    and (storage.foldername(name))[1] = 'avatars'
+    and (storage.foldername(name))[2] = auth.uid()::text
+  );
+
+drop policy if exists "Customers update own avatars" on storage.objects;
+create policy "Customers update own avatars"
+  on storage.objects for update
+  using (
+    bucket_id = 'media'
+    and auth.uid() is not null
+    and (storage.foldername(name))[1] = 'avatars'
+    and (storage.foldername(name))[2] = auth.uid()::text
+  );
+
+drop policy if exists "Customers delete own avatars" on storage.objects;
+create policy "Customers delete own avatars"
+  on storage.objects for delete
+  using (
+    bucket_id = 'media'
+    and auth.uid() is not null
+    and (storage.foldername(name))[1] = 'avatars'
+    and (storage.foldername(name))[2] = auth.uid()::text
+  );

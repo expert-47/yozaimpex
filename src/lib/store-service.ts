@@ -239,6 +239,37 @@ export async function uploadMediaFile(
   return data.publicUrl;
 }
 
+/**
+ * Store a customer's cropped profile photo under avatars/<uid>/ so storage
+ * policies can scope writes to the signed-in user's own folder.
+ */
+export async function uploadAvatarFile(uid: string, file: File): Promise<string> {
+  const supabase = createClient();
+  const extension = file.type === "image/png" ? "png" : "jpg";
+  const path = `avatars/${uid}/${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage.from("media").upload(path, file, {
+    upsert: true,
+  });
+  if (error) throw new Error(error.message);
+  const { data } = supabase.storage.from("media").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+/** Best-effort cleanup of a previously uploaded avatar file. */
+export async function removeStoredAvatar(url: string): Promise<void> {
+  const marker = "/media/";
+  const idx = url.indexOf(marker);
+  if (idx === -1 || url.startsWith("data:")) return;
+  const path = decodeURIComponent(url.slice(idx + marker.length).split("?")[0]);
+  if (!path.startsWith("avatars/")) return;
+  try {
+    const supabase = createClient();
+    await supabase.storage.from("media").remove([path]);
+  } catch {
+    // Orphaned files are harmless; ignore cleanup failures.
+  }
+}
+
 // ---------- Users ----------
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
   const supabase = createClient();
@@ -322,7 +353,11 @@ export async function setUserDisabled(
 
 export async function updateUserProfileInfo(
   uid: string,
-  updates: { displayName?: string; savedAddress?: SavedAddress }
+  updates: {
+    displayName?: string;
+    savedAddress?: SavedAddress;
+    photoURL?: string | null;
+  }
 ): Promise<void> {
   const supabase = createClient();
   const payload: Record<string, unknown> = {
@@ -334,11 +369,26 @@ export async function updateUserProfileInfo(
   if (updates.savedAddress !== undefined) {
     payload.saved_address = updates.savedAddress;
   }
+  if (updates.photoURL !== undefined) {
+    payload.photo_url = updates.photoURL;
+  }
   const { error } = await supabase
     .from("profiles")
     .update(payload)
     .eq("id", uid);
   if (error) throw new Error(error.message);
+}
+
+/** The Google avatar (if any) so "Remove photo" can fall back to it. */
+export async function getGoogleAvatarUrl(): Promise<string | null> {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase.auth.getUser();
+    const url = data.user?.user_metadata?.avatar_url;
+    return typeof url === "string" && url.trim() ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 // ---------- Products ----------

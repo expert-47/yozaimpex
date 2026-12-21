@@ -6,11 +6,14 @@ import { useState, type FormEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { MagneticButton } from "@/components/MotionPrimitives";
 import { SocialLinks } from "@/components/SocialIcons";
+import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
 
 export function Footer() {
   const { showToast, categories, siteContent } = useStore();
+  const { user } = useAuth();
   const pathname = usePathname();
+  const accountHref = user ? "/profile" : "/login";
   const [email, setEmail] = useState("");
 
   if (pathname?.startsWith("/admin")) {
@@ -98,7 +101,7 @@ export function Footer() {
               <Link href="/contact">Contact us</Link>
             </li>
             <li>
-              <Link href="/login">Track order</Link>
+              <Link href={accountHref}>Track order</Link>
             </li>
             <li>
               <Link href="/faq">Size guide</Link>
@@ -119,7 +122,7 @@ export function Footer() {
               <Link href="/blog">Journal / Blog</Link>
             </li>
             <li>
-              <Link href="/login">My account</Link>
+              <Link href={accountHref}>My account</Link>
             </li>
             <li>
               <Link href="/cart">Cart</Link>
