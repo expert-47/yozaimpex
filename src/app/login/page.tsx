@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import {
   FieldError,
@@ -12,6 +12,7 @@ import {
 } from "@/components/FormPrimitives";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
+import { describeAuthRedirectError } from "@/lib/auth-errors";
 
 interface SignInFormValues {
   email: string;
@@ -35,20 +36,58 @@ interface NewPasswordFormValues {
 
 type AuthMode = "signin" | "signup" | "forgot";
 
+interface RedirectErrorInfo {
+  error: string | null;
+  errorCode: string | null;
+  errorDescription: string | null;
+}
+
+function subscribeToHash(onChange: () => void): () => void {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+/** Parse `#error=…&error_code=…&error_description=…` (Supabase implicit-flow errors). */
+function parseAuthFragment(hash: string): RedirectErrorInfo | null {
+  const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  if (!raw) return null;
+  const frag = new URLSearchParams(raw);
+  if (!frag.get("error") && !frag.get("error_code")) return null;
+  return {
+    error: frag.get("error"),
+    errorCode: frag.get("error_code"),
+    errorDescription: frag.get("error_description"),
+  };
+}
+
+/**
+ * Supabase Auth reports failed email links two ways: PKCE flows put
+ * error/error_code/error_description in the query string (forwarded by
+ * /auth/callback), implicit flows put them in the URL fragment, which the
+ * browser re-attaches across redirects — the server never sees it. Read both
+ * and prefer the fragment when present.
+ */
 function LoginQueryError() {
   const params = useSearchParams();
-  const errParam = params.get("error");
-  if (!errParam) return null;
-  const msg =
-    errParam === "account_suspended"
-      ? "This account has been suspended. Please contact support."
-      : errParam === "access_denied"
-        ? "Google sign-in was cancelled. You can try again when you’re ready."
-        : errParam === "oauth_failed"
-          ? "We couldn’t finish signing you in. Please try again."
-          : errParam === "missing_code"
-            ? "This sign-in link is invalid or has expired."
-            : "We couldn’t complete sign-in. Please try again.";
+  const hash = useSyncExternalStore(
+    subscribeToHash,
+    () => window.location.hash,
+    () => ""
+  );
+
+  const info: RedirectErrorInfo = parseAuthFragment(hash) ?? {
+    error: params.get("error"),
+    errorCode: params.get("error_code"),
+    errorDescription: params.get("error_description"),
+  };
+
+  if (!info.error && !info.errorCode) return null;
+
+  const msg = describeAuthRedirectError(
+    info.error,
+    info.errorCode,
+    info.errorDescription
+  );
   return (
     <div className="err-banner" role="alert">
       {msg}

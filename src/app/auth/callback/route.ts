@@ -2,9 +2,17 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
-function redirectOnStorefront(path: string, error?: string) {
-  const location = error ? `${path}?${new URLSearchParams({ error })}` : path;
+function redirectOnStorefront(path: string, params?: URLSearchParams) {
+  const query = params?.toString();
+  const location = query ? `${path}?${query}` : path;
   return new NextResponse(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
+}
+
+function errorParams(error: string, errorCode?: string | null, errorDescription?: string | null): URLSearchParams {
+  const params = new URLSearchParams({ error });
+  if (errorCode) params.set("error_code", errorCode.slice(0, 64));
+  if (errorDescription) params.set("error_description", errorDescription.slice(0, 300));
+  return params;
 }
 
 export async function GET(request: NextRequest) {
@@ -14,14 +22,28 @@ export async function GET(request: NextRequest) {
   const errorPage = requireAdmin ? "/adminlogin" : "/login";
 
   if (!code) {
-    return redirectOnStorefront(errorPage, url.searchParams.get("error") === "access_denied" ? "access_denied" : "missing_code");
+    // Supabase Auth redirects failed email-link verifications here with
+    // error=access_denied (OAuth mapping of HTTP 403) plus error_code and
+    // error_description — for PKCE flows those live in the query string.
+    // Forward all of them so the login page can show an accurate message
+    // (e.g. "email link expired") instead of a generic Google error.
+    const supabaseError = url.searchParams.get("error");
+    const errorCode = url.searchParams.get("error_code");
+    const errorDescription = url.searchParams.get("error_description");
+    if (supabaseError || errorCode) {
+      return redirectOnStorefront(
+        errorPage,
+        errorParams(supabaseError || "access_denied", errorCode, errorDescription)
+      );
+    }
+    return redirectOnStorefront(errorPage, errorParams("missing_code"));
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error || !data.user) {
-    return redirectOnStorefront(errorPage, "oauth_failed");
+    return redirectOnStorefront(errorPage, errorParams("oauth_failed"));
   }
 
   const user = data.user;
@@ -66,12 +88,12 @@ export async function GET(request: NextRequest) {
 
   if (disabled) {
     await supabase.auth.signOut();
-    return redirectOnStorefront("/login", "account_suspended");
+    return redirectOnStorefront("/login", errorParams("account_suspended"));
   }
 
   if (requireAdmin && role !== "admin") {
     await supabase.auth.signOut();
-    return redirectOnStorefront("/adminlogin", "not_admin");
+    return redirectOnStorefront("/adminlogin", errorParams("not_admin"));
   }
 
   const nextParam = url.searchParams.get("next");
