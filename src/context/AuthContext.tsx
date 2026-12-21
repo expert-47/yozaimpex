@@ -10,6 +10,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  AUTH_NEXT_LOGIN_RECOVERY,
+  AUTH_NEXT_LOGIN_VERIFIED,
+  customerAuthCallbackRedirect,
+} from "@/lib/auth-redirects";
 import { formatAuthError } from "@/lib/auth-errors";
 import { ensureUserProfile, getUserProfile } from "@/lib/store-service";
 import type { UserProfile } from "@/types/store";
@@ -41,7 +46,9 @@ interface AuthContextValue {
   signInWithGoogle: (options?: { requireAdmin?: boolean }) => Promise<void>;
   signInAdmin: (email: string, password: string) => Promise<UserProfile>;
   sendResetEmail: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   resendVerification: () => Promise<void>;
+  resendSignupConfirmation: (email: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -193,15 +200,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ): Promise<RegisterResult> => {
       const cleanEmail = email.trim().toLowerCase();
       const cleanName = name.trim();
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
 
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
         options: {
           data: { full_name: cleanName },
-          emailRedirectTo: origin ? `${origin}/auth/callback?next=/login` : undefined,
+          emailRedirectTo: customerAuthCallbackRedirect(
+            AUTH_NEXT_LOGIN_VERIFIED
+          ),
         },
       });
       if (error || !data.user) {
@@ -293,14 +300,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const sendResetEmail = useCallback(
     async (email: string) => {
-      const origin =
-        typeof window !== "undefined" ? window.location.origin : "";
       const { error } = await supabase.auth.resetPasswordForEmail(
         email.trim().toLowerCase(),
         {
-          redirectTo: origin ? `${origin}/login` : undefined,
+          redirectTo: customerAuthCallbackRedirect(AUTH_NEXT_LOGIN_RECOVERY),
         }
       );
+      if (error) throw new Error(formatAuthError(error));
+    },
+    [supabase]
+  );
+
+  const updatePassword = useCallback(
+    async (password: string) => {
+      const { error } = await supabase.auth.updateUser({ password });
       if (error) throw new Error(formatAuthError(error));
     },
     [supabase]
@@ -311,9 +324,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email: user.email,
+      options: {
+        emailRedirectTo: customerAuthCallbackRedirect(
+          AUTH_NEXT_LOGIN_VERIFIED
+        ),
+      },
     });
     if (error) throw new Error(formatAuthError(error));
   }, [supabase, user]);
+
+  const resendSignupConfirmation = useCallback(
+    async (email: string) => {
+      const cleanEmail = email.trim().toLowerCase();
+      if (!cleanEmail) return;
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: cleanEmail,
+        options: {
+          emailRedirectTo: customerAuthCallbackRedirect(
+            AUTH_NEXT_LOGIN_VERIFIED
+          ),
+        },
+      });
+      if (error) throw new Error(formatAuthError(error));
+    },
+    [supabase]
+  );
 
   const logout = useCallback(async () => {
     await supabase.auth.signOut();
@@ -332,7 +368,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signInAdmin,
       sendResetEmail,
+      updatePassword,
       resendVerification,
+      resendSignupConfirmation,
       refreshProfile,
       logout,
     }),
@@ -345,7 +383,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signInAdmin,
       sendResetEmail,
+      updatePassword,
       resendVerification,
+      resendSignupConfirmation,
       refreshProfile,
       logout,
     ]
