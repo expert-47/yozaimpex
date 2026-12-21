@@ -5,26 +5,20 @@ import { createClient } from "@/utils/supabase/server";
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next") || "/login";
   const requireAdmin = url.searchParams.get("require_admin") === "1";
+  const errorPage = requireAdmin ? "/adminlogin" : "/login";
 
   if (!code) {
-    return NextResponse.redirect(
-      new URL("/login?error=missing_code", url.origin)
-    );
+    const target = new URL(errorPage, url.origin);
+    target.searchParams.set("error", url.searchParams.get("error") === "access_denied" ? "access_denied" : "missing_code");
+    return NextResponse.redirect(target);
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error || !data.user) {
-    const target = requireAdmin ? "/adminlogin" : "/login";
-    return NextResponse.redirect(
-      new URL(
-        `${target}?error=${encodeURIComponent(error?.message || "oauth_failed")}`,
-        url.origin
-      )
-    );
+    return NextResponse.redirect(new URL(`${errorPage}?error=oauth_failed`, url.origin));
   }
 
   const user = data.user;
@@ -81,6 +75,5 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const safeNext = next.startsWith("/") ? next : "/login";
-  return NextResponse.redirect(new URL(safeNext, url.origin));
+  return NextResponse.redirect(new URL(requireAdmin ? "/admin" : "/login", url.origin));
 }

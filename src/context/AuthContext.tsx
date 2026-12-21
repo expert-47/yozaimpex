@@ -230,21 +230,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (options?: { requireAdmin?: boolean }) => {
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
-      const next = options?.requireAdmin ? "/admin" : "/login";
-      const adminParam = options?.requireAdmin ? "&require_admin=1" : "";
+      const callback = new URL("/auth/callback", origin);
+      if (options?.requireAdmin) callback.searchParams.set("require_admin", "1");
 
-      const { error } = await supabase.auth.signInWithOAuth({
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}${adminParam}`,
-          queryParams: {
-            prompt: "select_account",
-          },
+          redirectTo: callback.toString(),
+          skipBrowserRedirect: true,
+          queryParams: { prompt: "select_account" },
         },
       });
-      if (error) {
-        throw new Error(formatAuthError(error));
-      }
+      if (error || !data.url) throw new Error(formatAuthError(error));
+      window.location.assign(data.url);
     },
     [supabase]
   );

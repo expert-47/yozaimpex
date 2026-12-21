@@ -23,12 +23,6 @@ import {
   type OrderDoc,
 } from "@/types/store";
 
-interface AuthFormValues {
-  name: string;
-  email: string;
-  password: string;
-}
-
 interface ProfileFormValues {
   displayName: string;
   address: string;
@@ -36,16 +30,15 @@ interface ProfileFormValues {
   postalCode: string;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function LoginQueryError() {
   const params = useSearchParams();
   const errParam = params.get("error");
   if (!errParam) return null;
-  const msg =
-    errParam === "account_suspended"
-      ? "This account has been suspended. Please contact support."
-      : errParam;
+  const msg = errParam === "account_suspended"
+    ? "This account has been suspended. Please contact support."
+    : errParam === "access_denied"
+      ? "Google sign-in was cancelled. You can try again when you’re ready."
+      : "We couldn’t complete Google sign-in. Please try again.";
   return (
     <div className="err-banner" role="alert">
       {msg}
@@ -59,29 +52,20 @@ export default function LoginPage() {
     profile,
     loading,
     isAdmin,
-    signInUser,
-    registerUser,
     signInWithGoogle,
-    sendResetEmail,
     resendVerification,
     refreshProfile,
     logout,
   } = useAuth();
   const { showToast } = useStore();
 
-  const [mode, setMode] = useState<"signin" | "signup" | "reset">("signin");
   const [serverError, setServerError] = useState("");
-  const [infoBanner, setInfoBanner] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
 
   // Account dashboard state
   const [orders, setOrders] = useState<OrderDoc[]>([]);
   const [ordersFetchedFor, setOrdersFetchedFor] = useState<string | null>(null);
   const [tab, setTab] = useState<"orders" | "profile">("orders");
-
-  const authForm = useForm<AuthFormValues>({
-    defaultValues: { name: "", email: "", password: "" },
-  });
 
   const profileForm = useForm<ProfileFormValues>({
     values: {
@@ -114,52 +98,15 @@ export default function LoginPage() {
     };
   }, [user, profile]);
 
-  const onSubmitAuth = async (values: AuthFormValues) => {
-    setServerError("");
-    setInfoBanner("");
-    const cleanEmail = values.email.trim().toLowerCase();
-    try {
-      if (mode === "reset") {
-        await sendResetEmail(cleanEmail);
-        showToast("Password reset link sent to your email ✓");
-        setMode("signin");
-      } else if (mode === "signin") {
-        await signInUser(cleanEmail, values.password);
-        showToast("Welcome back ✓");
-      } else {
-        const res = await registerUser(
-          values.name.trim(),
-          cleanEmail,
-          values.password
-        );
-        if (res.needsEmailConfirmation) {
-          setInfoBanner(
-            `Account created for ${cleanEmail}. Check your inbox and click the confirmation link to sign in.`
-          );
-          showToast("Check your email to confirm signup ✓");
-          setMode("signin");
-        } else {
-          showToast("Account created ✓");
-        }
-      }
-    } catch (err) {
-      setServerError(
-        err instanceof Error ? err.message : "Authentication failed."
-      );
-    }
-  };
-
   const handleGoogleAuth = async () => {
     setServerError("");
     setGoogleLoading(true);
     try {
       await signInWithGoogle();
-      showToast("Signed in with Google ✓");
     } catch (err) {
       setServerError(
         err instanceof Error ? err.message : "Google sign-in failed."
       );
-    } finally {
       setGoogleLoading(false);
     }
   };
@@ -555,192 +502,20 @@ export default function LoginPage() {
         <section className="customer-auth-panel" aria-labelledby="customer-auth-title">
           <header className="customer-auth-header">
             <p className="customer-auth-kicker">Customer account</p>
-            <h1 id="customer-auth-title">{mode === "signup" ? "Create your account" : mode === "reset" ? "Reset your password" : "Welcome back"}</h1>
-            <p>{mode === "signup" ? "Create an account to keep your orders and delivery details in one place." : mode === "reset" ? "Enter your email and we’ll send you a password reset link." : "Sign in to manage your orders and account details."}</p>
+            <h1 id="customer-auth-title">Sign in or create an account</h1>
+            <p>Continue with Google to manage your orders and delivery details. If you’re new here, we’ll create your Yoza Impex account when you sign in.</p>
           </header>
-          {mode !== "reset" && <div className="customer-auth-modes" role="group" aria-label="Account action">
-          <button
-            type="button"
-            aria-pressed={mode === "signin"}
-            onClick={() => {
-              setMode("signin");
-              setServerError("");
-              authForm.clearErrors();
-            }}
-          >
-            Sign in
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === "signup"}
-            onClick={() => {
-              setMode("signup");
-              setServerError("");
-              authForm.clearErrors();
-            }}
-          >
-            Create account
-          </button>
-          </div>}
-
-        <form
-          className="customer-auth-form"
-          id="lf"
-          onSubmit={authForm.handleSubmit(onSubmitAuth)}
-          noValidate
-        >
-          {infoBanner ? (
-            <div className="note" role="status">
-              {infoBanner}
+          <div className="customer-auth-form">
+            {serverError ? <div className="err-banner" role="alert">{serverError}</div> : <Suspense fallback={null}><LoginQueryError /></Suspense>}
+            <button type="button" className="btn-google" disabled={googleLoading} onClick={handleGoogleAuth}>
+              <GoogleIcon />
+              <span>{googleLoading ? "Connecting to Google…" : "Continue with Google"}</span>
+            </button>
+            <div className="customer-auth-foot">
+              <Link href="/privacy" className="mut">Privacy policy</Link>
+              <Link href="/terms" className="mut">Terms &amp; conditions</Link>
             </div>
-          ) : null}
-
-          {serverError ? (
-            <div className="err-banner" role="alert">
-              {serverError}
-            </div>
-          ) : (
-            <Suspense fallback={null}>
-              <LoginQueryError />
-            </Suspense>
-          )}
-
-          {mode !== "reset" ? (
-            <>
-              <button
-                type="button"
-                className="btn-google"
-                disabled={googleLoading}
-                onClick={handleGoogleAuth}
-              >
-                <GoogleIcon />
-                <span>
-                  {googleLoading
-                    ? "Connecting to Google..."
-                    : mode === "signup"
-                      ? "Sign up with Google"
-                      : "Sign in with Google"}
-                </span>
-              </button>
-              <div className="divider-or">OR WITH EMAIL</div>
-            </>
-          ) : null}
-
-          {mode === "signup" ? (
-            <div id="nmw">
-              <FieldLabel htmlFor="nm" label="Full name" required />
-              <input
-                className={`fi ${authForm.formState.errors.name ? "fi-err" : ""}`}
-                id="nm"
-                type="text"
-                autoComplete="name"
-                {...authForm.register("name", {
-                  required:
-                    mode === "signup" ? "Full name is required." : false,
-                  minLength: {
-                    value: 2,
-                    message: "Name must be at least 2 characters.",
-                  },
-                })}
-              />
-              <FieldError message={authForm.formState.errors.name?.message} />
-            </div>
-          ) : null}
-
-          <FieldLabel htmlFor="le" label="Email address" required />
-          <input
-            className={`fi ${authForm.formState.errors.email ? "fi-err" : ""}`}
-            id="le"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            {...authForm.register("email", {
-              required: "Email address is required.",
-              pattern: {
-                value: EMAIL_PATTERN,
-                message: "Enter a valid email address.",
-              },
-            })}
-          />
-          <FieldError message={authForm.formState.errors.email?.message} />
-
-          {mode !== "reset" ? (
-            <>
-              <FieldLabel htmlFor="lp" label="Password" required />
-              <input
-                className={`fi ${authForm.formState.errors.password ? "fi-err" : ""}`}
-                id="lp"
-                type="password"
-                autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                {...authForm.register("password", {
-                  required: "Password is required.",
-                  minLength: {
-                    value: 6,
-                    message: "Password must be at least 6 characters.",
-                  },
-                })}
-              />
-              <FieldError
-                message={authForm.formState.errors.password?.message}
-              />
-            </>
-          ) : null}
-
-          <button type="submit" className="customer-auth-submit" disabled={authForm.formState.isSubmitting}>
-            {authForm.formState.isSubmitting
-              ? "Please wait..."
-              : mode === "signin"
-                ? "Sign in"
-                : mode === "signup"
-                  ? "Create account"
-                  : "Send reset link"}
-          </button>
-
-          <div className="customer-auth-foot">
-            {mode !== "reset" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("reset");
-                  setServerError("");
-                  authForm.clearErrors();
-                }}
-                style={{
-                  background: "none",
-                  border: 0,
-                  padding: 0,
-                  textDecoration: "underline",
-                  cursor: "pointer",
-                  color: "var(--mut)",
-                }}
-              >
-                Forgot password?
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setMode("signin")}
-                style={{
-                  background: "none",
-                  border: 0,
-                  padding: 0,
-                  textDecoration: "underline",
-                  cursor: "pointer",
-                  color: "var(--mut)",
-                }}
-              >
-                Back to sign in
-              </button>
-            )}
-            <Link
-              href="/adminlogin"
-              className="mut"
-              style={{ textDecoration: "underline" }}
-            >
-              Admin login →
-            </Link>
           </div>
-        </form>
         </section>
       </div>
     </main>
