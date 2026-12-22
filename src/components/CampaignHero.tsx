@@ -38,33 +38,49 @@ export function CampaignHero({ ready = true }: { ready?: boolean }) {
   }
 
   useEffect(() => {
-    if (!ready) return;
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const video = film.current;
     if (!video) return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const phone = window.matchMedia("(max-width: 699px)");
     video.muted = true;
-    const syncMedia = () => {
+
+    const sourceFor = () =>
+      phone.matches ? "/yoza-multisport-film-mobile.mp4" : "/yoza-multisport-film.mp4";
+
+    // Start fetching the film as soon as the hero mounts — the intro counter
+    // runs at the same time, so the film is already buffered when the loader
+    // lifts instead of showing a static poster while it downloads.
+    const syncSource = () => {
+      if (preference.matches) return;
+      const source = sourceFor();
+      if (video.getAttribute("src") !== source) {
+        setFilmStarted(false);
+        setLine(opening);
+        video.src = source;
+        video.load();
+      }
+    };
+
+    const syncPlayback = () => {
       if (preference.matches) {
         video.pause();
         setFilmStarted(false);
         setLine(opening);
         return;
       }
-      const source = phone.matches ? "/yoza-multisport-film-mobile.mp4" : "/yoza-multisport-film.mp4";
-      if (video.getAttribute("src") !== source) {
-        setFilmStarted(false);
-        setLine(opening);
-        video.src = source;
-      }
+      syncSource();
+      // Only start playing once the intro curtain has lifted, so the film
+      // begins on its opening frame with its first caption.
+      if (!ready) return;
       void video.play().catch(() => { /* Keep the poster if autoplay is blocked. */ });
     };
-    syncMedia();
-    preference.addEventListener("change", syncMedia);
-    phone.addEventListener("change", syncMedia);
+
+    syncPlayback();
+    preference.addEventListener("change", syncPlayback);
+    phone.addEventListener("change", syncPlayback);
     return () => {
-      preference.removeEventListener("change", syncMedia);
-      phone.removeEventListener("change", syncMedia);
+      preference.removeEventListener("change", syncPlayback);
+      phone.removeEventListener("change", syncPlayback);
     };
   }, [ready]);
 
@@ -77,7 +93,7 @@ export function CampaignHero({ ready = true }: { ready?: boolean }) {
           {!filmFailed && <video
             ref={film}
             className={`campaign-film${filmStarted ? " is-playing" : ""}`}
-            muted loop playsInline preload="none"
+            muted loop playsInline preload="auto"
             onPlaying={(event) => { setFilmStarted(true); syncCaption(event.currentTarget.currentTime); }}
             onTimeUpdate={(event) => { if (filmStarted) syncCaption(event.currentTarget.currentTime); }}
             onError={() => { setFilmFailed(true); setLine(opening); }}
