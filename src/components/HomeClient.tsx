@@ -127,7 +127,13 @@ export function HomeClient() {
       ease: "easeOut",
       onUpdate: (value) => setIntroCount(Math.round(value)),
       onComplete: () => {
-        hold = setTimeout(() => { introPlayed = true; setShowIntro(false); }, 120);
+        hold = setTimeout(() => {
+          introPlayed = true;
+          // Arm the hero film as the curtain starts to rise, so the reveal
+          // shows the film already playing instead of a static poster.
+          setIntroReady(true);
+          setShowIntro(false);
+        }, 120);
       },
     });
     return () => { counter.stop(); clearTimeout(hold); };

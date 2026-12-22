@@ -202,7 +202,7 @@ export function Navbar() {
                 {isAdmin ? (
                   <Link
                     href="/admin"
-                    className={`d ${pathname === "/admin" ? "active" : ""}`}
+                    className={`d ${pathname?.startsWith("/admin") ? "active" : ""}`}
                     onClick={() => setMenuOpen(false)}
                   >
                     Admin

@@ -31,6 +31,7 @@ export function CampaignHero({ ready = true }: { ready?: boolean }) {
   const film = useRef<HTMLVideoElement>(null);
   const [filmFailed, setFilmFailed] = useState(false);
   const [filmStarted, setFilmStarted] = useState(false);
+  const [hasFrame, setHasFrame] = useState(false);
   const [line, setLine] = useState(opening);
 
   function syncCaption(time: number) {
@@ -38,27 +39,42 @@ export function CampaignHero({ ready = true }: { ready?: boolean }) {
   }
 
   useEffect(() => {
-    if (!ready) return;
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const video = film.current;
     if (!video) return;
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const phone = window.matchMedia("(max-width: 699px)");
     video.muted = true;
+
+    const sourceFor = () =>
+      phone.matches ? "/yoza-multisport-film-mobile.mp4" : "/yoza-multisport-film.mp4";
+
+    // Fetch and start the film as soon as the hero mounts: the intro counter
+    // and the rising curtain cover its opening, so the film is already
+    // playing when the reveal happens — never a static poster first. The
+    // collage poster only shows until the first frame is decoded (or as the
+    // fallback for reduced motion, autoplay block, or a load error).
     const syncMedia = () => {
       if (preference.matches) {
         video.pause();
         setFilmStarted(false);
+        setHasFrame(false);
         setLine(opening);
         return;
       }
-      const source = phone.matches ? "/yoza-multisport-film-mobile.mp4" : "/yoza-multisport-film.mp4";
+      const source = sourceFor();
       if (video.getAttribute("src") !== source) {
         setFilmStarted(false);
+        setHasFrame(false);
         setLine(opening);
         video.src = source;
+        video.load();
       }
+      // A preference toggle back to motion must restore visibility without
+      // waiting for loadeddata, which does not refire for an unchanged src.
+      if (video.readyState >= video.HAVE_CURRENT_DATA) setHasFrame(true);
       void video.play().catch(() => { /* Keep the poster if autoplay is blocked. */ });
     };
+
     syncMedia();
     preference.addEventListener("change", syncMedia);
     phone.addEventListener("change", syncMedia);
@@ -66,7 +82,7 @@ export function CampaignHero({ ready = true }: { ready?: boolean }) {
       preference.removeEventListener("change", syncMedia);
       phone.removeEventListener("change", syncMedia);
     };
-  }, [ready]);
+  }, []);
 
   return (
     <header className={`campaign-journey${ready ? "" : " is-intro-pending"}`} id="hero" aria-labelledby="campaign-title">
@@ -76,8 +92,9 @@ export function CampaignHero({ ready = true }: { ready?: boolean }) {
           <Image className="campaign-cover campaign-cover-phone" src="/yoza-campaign-mobile-poster.jpg" alt="" fill sizes="100vw" />
           {!filmFailed && <video
             ref={film}
-            className={`campaign-film${filmStarted ? " is-playing" : ""}`}
-            muted loop playsInline preload="none"
+            className={`campaign-film${hasFrame ? " has-frame" : ""}`}
+            muted loop playsInline preload="auto"
+            onLoadedData={() => setHasFrame(true)}
             onPlaying={(event) => { setFilmStarted(true); syncCaption(event.currentTarget.currentTime); }}
             onTimeUpdate={(event) => { if (filmStarted) syncCaption(event.currentTarget.currentTime); }}
             onError={() => { setFilmFailed(true); setLine(opening); }}
