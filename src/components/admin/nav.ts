@@ -1,0 +1,72 @@
+export type AdminSection =
+  | "orders"
+  | "users"
+  | "products"
+  | "categories"
+  | "blogs"
+  | "seo";
+
+export const ADMIN_SECTIONS: Record<
+  AdminSection,
+  { label: string; heading: string; subtitle: string; href: string }
+> = {
+  orders: {
+    label: "Orders",
+    href: "/admin/orders",
+    heading: "Orders & Fulfillment",
+    subtitle:
+      "Review new and completed orders, inspect items, and advance delivery statuses.",
+  },
+  users: {
+    label: "Users",
+    href: "/admin/users",
+    heading: "Registered Accounts",
+    subtitle:
+      "Monitor customer signups, linked order totals, admin roles, and account access.",
+  },
+  products: {
+    label: "Products",
+    href: "/admin/products",
+    heading: "Product Catalog",
+    subtitle:
+      "Create, edit, price, and upload photography for every item in the store.",
+  },
+  categories: {
+    label: "Categories",
+    href: "/admin/categories",
+    heading: "Sport Categories",
+    subtitle:
+      "Manage category cards, storefront visibility, accent themes, and ordering.",
+  },
+  blogs: {
+    label: "Blogs",
+    href: "/admin/blogs",
+    heading: "Journal & Stories",
+    subtitle:
+      "Compose rich-text articles, cover images, and per-post SEO descriptions.",
+  },
+  seo: {
+    label: "Site & SEO",
+    href: "/admin/seo",
+    heading: "Site Content & SEO",
+    subtitle:
+      "Control global hero copy, shipping fees, contact details, and page meta tags.",
+  },
+};
+
+export const ADMIN_SECTION_ORDER: AdminSection[] = [
+  "orders",
+  "users",
+  "products",
+  "categories",
+  "blogs",
+  "seo",
+];
+
+/** Maps `/admin/<slug>` to a section; unknown roots fall back to orders. */
+export function sectionFromPathname(pathname: string | null): AdminSection {
+  const slug = pathname?.split("/")[2] ?? "";
+  return (ADMIN_SECTION_ORDER as string[]).includes(slug)
+    ? (slug as AdminSection)
+    : "orders";
+}

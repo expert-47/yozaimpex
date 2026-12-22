@@ -1784,6 +1784,7 @@ details.acc p {
   color: #c5c2b9;
   font: 600 14px var(--font-barlow), system-ui, sans-serif;
   cursor: pointer;
+  text-decoration: none;
   transition: background-color 0.2s, color 0.2s;
 }
 
