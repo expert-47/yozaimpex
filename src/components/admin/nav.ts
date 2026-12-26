@@ -2,6 +2,7 @@ export type AdminSection =
   | "orders"
   | "users"
   | "products"
+  | "reviews"
   | "categories"
   | "blogs"
   | "seo";
@@ -31,6 +32,13 @@ export const ADMIN_SECTIONS: Record<
     subtitle:
       "Create, edit, price, and upload photography for every item in the store.",
   },
+  reviews: {
+    label: "Reviews",
+    href: "/admin/reviews",
+    heading: "Customer Reviews",
+    subtitle:
+      "Read every product review, search by customer, sort the list, and remove inappropriate content.",
+  },
   categories: {
     label: "Categories",
     href: "/admin/categories",
@@ -58,6 +66,7 @@ export const ADMIN_SECTION_ORDER: AdminSection[] = [
   "orders",
   "users",
   "products",
+  "reviews",
   "categories",
   "blogs",
   "seo",

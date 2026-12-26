@@ -190,6 +190,37 @@ create table if not exists public.reviews (
   constraint reviews_one_per_user_product unique (product_id, user_id)
 );
 
+-- These idempotent alterations also upgrade installations that already have
+-- the original reviews table from the first storefront release. The comment
+-- constraint is NOT VALID so legacy rows are not deleted or rewritten; it is
+-- still enforced for every new insert and update.
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.reviews'::regclass
+      and conname = 'reviews_one_per_user_product'
+  ) then
+    alter table public.reviews
+      add constraint reviews_one_per_user_product unique (product_id, user_id);
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.reviews'::regclass
+      and conname = 'reviews_comment_not_blank'
+  ) then
+    alter table public.reviews
+      add constraint reviews_comment_not_blank
+      check (char_length(btrim(comment)) > 0 and char_length(comment) <= 2000)
+      not valid;
+  end if;
+end;
+$$;
+
+create index if not exists reviews_user_id_idx on public.reviews (user_id);
+create index if not exists reviews_created_at_idx on public.reviews (created_at desc);
+
 alter table public.reviews enable row level security;
 
 drop policy if exists "Reviews public read" on public.reviews;
@@ -199,38 +230,62 @@ create policy "Reviews public read"
 drop policy if exists "Active user inserts one review per product" on public.reviews;
 create policy "Active user inserts one review per product"
   on public.reviews for insert
-  with check (auth.uid() = user_id and public.is_active_user());
+  with check (
+    auth.uid() = user_id
+    and public.is_active_user()
+    and rating between 1 and 5
+    and char_length(btrim(comment)) > 0
+  );
 
 drop policy if exists "Admin deletes or updates reviews" on public.reviews;
-create policy "Admin deletes or updates reviews"
+drop policy if exists "Admin deletes reviews" on public.reviews;
+create policy "Admin deletes reviews"
   on public.reviews for delete
   using (public.is_admin());
 
--- Keep product rating & review_count synchronized automatically
+-- Recalculate one product after a review insert, update, or delete. Keeping
+-- this in a helper also handles a review whose product_id was changed.
+create or replace function public.refresh_product_review_summary(target_product_id text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  avg_rating numeric;
+  total_reviews int;
+begin
+  select coalesce(round(avg(r.rating)::numeric, 1), 4.9), count(*)
+  into avg_rating, total_reviews
+  from public.reviews r
+  where r.product_id = target_product_id;
+
+  update public.products p
+  set rating = avg_rating,
+      review_count = total_reviews,
+      updated_at = now()
+  where p.id = target_product_id;
+end;
+$$;
+
 create or replace function public.sync_product_rating()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
-declare
-  target_product_id text;
-  avg_rating numeric;
-  total_reviews int;
 begin
-  target_product_id := coalesce(new.product_id, old.product_id);
-  select coalesce(round(avg(rating)::numeric, 1), 4.9), count(*)
-  into avg_rating, total_reviews
-  from public.reviews
-  where product_id = target_product_id;
+  if tg_op = 'DELETE' then
+    perform public.refresh_product_review_summary(old.product_id);
+    return old;
+  end if;
 
-  update public.products
-  set rating = avg_rating,
-      review_count = total_reviews,
-      updated_at = now()
-  where id = target_product_id;
+  if tg_op = 'UPDATE' and old.product_id is distinct from new.product_id then
+    perform public.refresh_product_review_summary(old.product_id);
+  end if;
 
-  return coalesce(new, old);
+  perform public.refresh_product_review_summary(new.product_id);
+  return new;
 end;
 $$;
 

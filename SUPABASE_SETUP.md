@@ -77,3 +77,10 @@ where lower(email) = lower('admin@manazer.com');
 Signed-in customers manage their account at `/profile` (Google sign-in and email sign-in redirect there automatically). The **Account Information** tab lets them upload a face-cropped photo that is always re-encoded as a JPEG under **200 KB**.
 
 Avatar uploads go to the `media` bucket under `avatars/<user-id>/`. If your project was set up before this feature, run the **section 9** policies from `supabase/schema.sql` once in the SQL Editor (they are `drop policy if exists` + `create policy`, so re-running the whole file is safe). Until then, uploads still work: the app falls back to storing the compressed photo directly on the `profiles.photo_url` row.
+
+## 8. Product Reviews & Admin Moderation
+- Every product page (`/product/<id>`) shows its customer reviews. A signed-in, active user can submit **one review per product**.
+- Both fields are required: an explicit **1–5 star rating** and a non-empty comment (maximum 2,000 characters). The database also checks these rules and enforces `unique (product_id, user_id)`, so duplicate submissions are rejected even if two requests race.
+- Reviews are public read-only content. Only the signed-in user can insert their own review, and only an admin can delete a review. Product average rating and review count are maintained by the database trigger.
+- Administrators can open **Reviews** in the admin sidebar (`/admin/reviews`) to see all reviews, search by customer/email/product/comment, sort by customer/date/rating, and delete reviews after confirmation.
+- If this project already has the original `reviews` table, run **section 4** of `supabase/schema.sql` in the SQL Editor to add the idempotent constraints, indexes, policies, and rating-trigger upgrade. Re-running the complete schema file is also supported. The new comment check is non-destructive for legacy rows; any old blank/overlong reviews can be removed from `/admin/reviews`.

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
 import { MagneticButton, SmartImage } from "@/components/MotionPrimitives";
 import { ProductCard } from "@/components/ProductCard";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
+import { REVIEW_COMMENT_MAX_LENGTH } from "@/lib/review-utils";
 import {
   fetchProductById,
   fetchProductReviews,
@@ -18,6 +19,7 @@ import {
 import type { ReviewDoc, StoreProduct } from "@/types/store";
 
 interface ReviewFormValues {
+  rating: number;
   comment: string;
 }
 
@@ -63,14 +65,21 @@ export function ProductDetailClient({
 
   const [reviews, setReviews] = useState<ReviewDoc[]>([]);
   const [myReviewDoc, setMyReviewDoc] = useState<ReviewDoc | null>(null);
-  const [ratingInput, setRatingInput] = useState(5);
+  const [myReviewLoadedFor, setMyReviewLoadedFor] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState("");
 
   const reviewForm = useForm<ReviewFormValues>({
-    defaultValues: { comment: "" },
+    defaultValues: { rating: 0, comment: "" },
   });
+  const ratingInput =
+    useWatch({ control: reviewForm.control, name: "rating" }) ?? 0;
 
-  const myReview = user ? myReviewDoc : null;
+  const reviewOwnerKey = user ? `${productId}:${user.uid}` : null;
+  const myReview =
+    user && myReviewLoadedFor === reviewOwnerKey ? myReviewDoc : null;
+  const myReviewLoading = Boolean(
+    user && myReviewLoadedFor !== reviewOwnerKey
+  );
 
   useEffect(() => {
     let active = true;
@@ -79,7 +88,9 @@ export function ProductDetailClient({
     });
     if (user) {
       fetchUserProductReview(productId, user.uid).then((mine) => {
-        if (active) setMyReviewDoc(mine);
+        if (!active) return;
+        setMyReviewDoc(mine);
+        setMyReviewLoadedFor(`${productId}:${user.uid}`);
       });
     }
     return () => {
@@ -121,7 +132,7 @@ export function ProductDetailClient({
   };
 
   const onSubmitReview = async (values: ReviewFormValues) => {
-    if (!user || !profile || !product) return;
+    if (!user || !profile || !product || myReviewLoading) return;
     setReviewError("");
     if (myReview) {
       setReviewError("You can only submit one review per product.");
@@ -133,11 +144,15 @@ export function ProductDetailClient({
         uid: user.uid,
         userEmail: profile.email,
         userName: profile.displayName,
-        rating: ratingInput,
+        rating: values.rating,
         comment: values.comment.trim(),
       });
       setMyReviewDoc(created);
-      setReviews((prev) => [created, ...prev]);
+      setMyReviewLoadedFor(`${product.id}:${user.uid}`);
+      setReviews((prev) => [
+        created,
+        ...prev.filter((review) => review.id !== created.id),
+      ]);
       reviewForm.reset();
       showToast("Review published ✓");
     } catch (err) {
@@ -350,12 +365,12 @@ export function ProductDetailClient({
         </div>
       </div>
 
-      {/* Customer Reviews (1 review per verified email user per product) */}
+      {/* Customer Reviews (one per signed-in user per product) */}
       <section className="sec">
         <div className="sh">
           <h2 className="d">Player reviews</h2>
           <span className="mut">
-            {reviews.length} verified review{reviews.length === 1 ? "" : "s"}
+            {reviews.length} customer review{reviews.length === 1 ? "" : "s"}
           </span>
         </div>
 
@@ -373,6 +388,10 @@ export function ProductDetailClient({
                 <Link href="/login" className="btn">
                   Sign in to review
                 </Link>
+              </div>
+            ) : myReviewLoading ? (
+              <div className="note" role="status">
+                Checking your previous review for this product...
               </div>
             ) : myReview ? (
               <div>
@@ -400,31 +419,63 @@ export function ProductDetailClient({
                 <p className="mut" style={{ fontSize: 13 }}>
                   Reviewing as <b>{profile.displayName}</b> ({profile.email})
                 </p>
+                <input
+                  type="hidden"
+                  {...reviewForm.register("rating", {
+                    valueAsNumber: true,
+                    required: "Please select a rating from 1 to 5 stars.",
+                    validate: (value) =>
+                      (Number.isInteger(value) && value >= 1 && value <= 5) ||
+                      "Please select a rating from 1 to 5 stars.",
+                  })}
+                />
                 <FieldLabel label="Rating" required />
-                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                <div
+                  role="group"
+                  aria-label="Star rating"
+                  style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}
+                >
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
                       key={star}
                       type="button"
                       className={`ch ${ratingInput >= star ? "on" : ""}`}
                       style={{ minWidth: 44, padding: "0 12px" }}
-                      onClick={() => setRatingInput(star)}
+                      aria-label={`${star} star${star === 1 ? "" : "s"}`}
+                      aria-pressed={ratingInput === star}
+                      onClick={() =>
+                        reviewForm.setValue("rating", star, {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        })
+                      }
                     >
                       {star} ★
                     </button>
                   ))}
                 </div>
+                <p className="mut" style={{ fontSize: 12, margin: "0 0 8px" }}>
+                  {ratingInput
+                    ? `${ratingInput} of 5 stars selected`
+                    : "Select a rating from 1 to 5 stars."}
+                </p>
+                <FieldError message={reviewForm.formState.errors.rating?.message} />
 
                 <FieldLabel htmlFor="rv-comment" label="Your review" required />
                 <textarea
                   className={`fi ${reviewForm.formState.errors.comment ? "fi-err" : ""}`}
                   id="rv-comment"
                   placeholder="How does it fit and perform?"
+                  required
+                  maxLength={REVIEW_COMMENT_MAX_LENGTH}
                   {...reviewForm.register("comment", {
                     required: "Please write your review comment.",
-                    minLength: {
-                      value: 5,
-                      message: "Review must be at least 5 characters.",
+                    validate: (value) =>
+                      value.trim().length > 0 ||
+                      "Please write your review comment.",
+                    maxLength: {
+                      value: REVIEW_COMMENT_MAX_LENGTH,
+                      message: `Review must be ${REVIEW_COMMENT_MAX_LENGTH} characters or fewer.`,
                     },
                   })}
                 />

@@ -1769,6 +1769,8 @@ details.acc p {
   display: grid;
   gap: 6px;
   margin-bottom: auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .adm-nav-item {
@@ -3053,5 +3055,172 @@ details.acc p {
 
   .order-totals {
     width: 100%;
+  }
+}
+
+/* Admin customer review moderation */
+.adm-reviews-manager {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.adm-review-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.adm-review-summary > div {
+  padding: 14px 16px;
+  border: 1px solid #dce1ea;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.adm-review-summary span,
+.adm-review-search label,
+.adm-review-sort label {
+  display: block;
+  color: #525e70;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.adm-review-summary b {
+  display: block;
+  margin-top: 4px;
+  color: var(--bone);
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.adm-review-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  gap: 12px;
+}
+
+.adm-review-search,
+.adm-review-sort {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.adm-review-search input,
+.adm-review-sort select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #c9cdd6;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.adm-review-result-count {
+  margin: -4px 0 0;
+  font-size: 13px;
+}
+
+.adm-review-list {
+  display: grid;
+  gap: 14px;
+}
+
+.adm-review-card {
+  min-width: 0;
+  padding: 18px;
+}
+
+.adm-review-card-head,
+.adm-review-card-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.adm-review-customer {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.adm-review-customer b {
+  overflow-wrap: anywhere;
+}
+
+.adm-review-customer a {
+  color: #364781;
+  overflow-wrap: anywhere;
+}
+
+.adm-review-customer .mut {
+  font-size: 12px;
+}
+
+.adm-review-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #a15c00;
+  white-space: nowrap;
+}
+
+.adm-review-stars b {
+  color: var(--bone);
+  font-size: 13px;
+}
+
+.adm-review-product {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e7eaf0;
+}
+
+.adm-review-product a {
+  color: #273ee9;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.adm-review-comment {
+  margin: 12px 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.adm-review-card-foot {
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid #e7eaf0;
+}
+
+.adm-review-card-foot .mut {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.adm-review-empty {
+  padding: 22px;
+}
+
+@media (max-width: 700px) {
+  .adm-review-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-review-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .adm-review-card {
+    padding: 14px;
   }
 }

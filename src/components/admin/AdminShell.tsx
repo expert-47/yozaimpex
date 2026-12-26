@@ -16,11 +16,18 @@ import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
 import {
   fetchAllOrders,
+  fetchAllReviews,
   fetchAllUsers,
   fetchBlogs,
+  removeReview,
   seedInitialCatalogAndContent,
 } from "@/lib/store-service";
-import type { BlogPostDoc, OrderDoc, UserProfile } from "@/types/store";
+import type {
+  BlogPostDoc,
+  OrderDoc,
+  ReviewDoc,
+  UserProfile,
+} from "@/types/store";
 import {
   ADMIN_SECTIONS,
   ADMIN_SECTION_ORDER,
@@ -32,9 +39,12 @@ export interface AdminDataValue {
   orders: OrderDoc[];
   users: UserProfile[];
   blogs: BlogPostDoc[];
+  reviews: ReviewDoc[];
+  reviewsError: string;
   refreshing: boolean;
   seeding: boolean;
   loadAdminData: () => Promise<void>;
+  deleteReview: (reviewId: string) => Promise<void>;
   seedStarter: () => Promise<void>;
 }
 
@@ -74,6 +84,12 @@ function TabIcon({ section }: { section: AdminSection }) {
           <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
         </svg>
       );
+    case "reviews":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z" />
+        </svg>
+      );
     case "categories":
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -110,25 +126,45 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<OrderDoc[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [blogs, setBlogs] = useState<BlogPostDoc[]>([]);
+  const [reviews, setReviews] = useState<ReviewDoc[]>([]);
+  const [reviewsError, setReviewsError] = useState("");
   const [seeding, setSeeding] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadAdminData = useCallback(async () => {
     setRefreshing(true);
+    let reviewError = "";
     try {
-      const [allOrders, allUsers, allBlogs] = await Promise.all([
+      const [allOrders, allUsers, allBlogs, allReviews] = await Promise.all([
         fetchAllOrders().catch(() => [] as OrderDoc[]),
         fetchAllUsers().catch(() => [] as UserProfile[]),
         fetchBlogs(false).catch(() => [] as BlogPostDoc[]),
+        fetchAllReviews().catch((err) => {
+          reviewError =
+            err instanceof Error ? err.message : "Could not load reviews.";
+          return [] as ReviewDoc[];
+        }),
       ]);
       setOrders(allOrders);
       setUsers(allUsers);
       setBlogs(allBlogs);
+      setReviews(allReviews);
+      setReviewsError(reviewError);
       await refreshStoreData();
+    } catch (err) {
+      setReviewsError(
+        err instanceof Error ? err.message : "Could not refresh admin data."
+      );
     } finally {
       setRefreshing(false);
     }
   }, [refreshStoreData]);
+
+  const deleteReview = useCallback(async (reviewId: string) => {
+    await removeReview(reviewId);
+    setReviews((current) => current.filter((review) => review.id !== reviewId));
+    setReviewsError("");
+  }, []);
 
   const seedStarter = useCallback(async () => {
     setSeeding(true);
@@ -154,20 +190,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || !isAdmin) return;
     let active = true;
-    Promise.all([
-      fetchAllOrders().catch(() => [] as OrderDoc[]),
-      fetchAllUsers().catch(() => [] as UserProfile[]),
-      fetchBlogs(false).catch(() => [] as BlogPostDoc[]),
-    ]).then(([allOrders, allUsers, allBlogs]) => {
-      if (!active) return;
-      setOrders(allOrders);
-      setUsers(allUsers);
-      setBlogs(allBlogs);
+    void Promise.resolve().then(() => {
+      if (active) return loadAdminData();
     });
     return () => {
       active = false;
     };
-  }, [user, isAdmin]);
+  }, [user, isAdmin, loadAdminData]);
 
   const section = sectionFromPathname(pathname);
   const activeMeta = ADMIN_SECTIONS[section];
@@ -176,6 +205,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     orders: orders.length,
     users: users.length,
     products: products.length,
+    reviews: reviews.length,
     categories: categories.length,
     blogs: blogs.length,
     seo: null,
@@ -186,12 +216,26 @@ export function AdminShell({ children }: { children: ReactNode }) {
       orders,
       users,
       blogs,
+      reviews,
+      reviewsError,
       refreshing,
       seeding,
       loadAdminData,
+      deleteReview,
       seedStarter,
     }),
-    [orders, users, blogs, refreshing, seeding, loadAdminData, seedStarter]
+    [
+      orders,
+      users,
+      blogs,
+      reviews,
+      reviewsError,
+      refreshing,
+      seeding,
+      loadAdminData,
+      deleteReview,
+      seedStarter,
+    ]
   );
 
   if (loading || !user || !isAdmin) {
