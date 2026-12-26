@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { WHATSAPP_NUMBER } from "@/lib/site-config";
 
 const SOCIAL_LINKS = [
   {
@@ -89,9 +90,11 @@ const SOCIAL_LINKS = [
       </svg>
     ),
   },
+  // Only rendered when a real business number is configured via
+  // NEXT_PUBLIC_WHATSAPP_NUMBER (see SocialLinks below).
   {
     label: "WhatsApp",
-    href: "https://wa.me/10000000000",
+    href: WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}` : "",
     icon: (
       <svg
         viewBox="0 0 24 24"
@@ -113,9 +116,10 @@ export function SocialLinks({ light = false }: { light?: boolean }) {
     ? { color: "var(--bone)", borderColor: "#cfcabd" }
     : undefined;
 
+  const links = SOCIAL_LINKS.filter((item) => item.href);
   return (
     <div>
-      {SOCIAL_LINKS.map((item) => (
+      {links.map((item) => (
         <a
           key={item.label}
           className="so"

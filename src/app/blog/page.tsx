@@ -1,34 +1,24 @@
-"use client";
-
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { JsonLd } from "@/components/JsonLd";
 import { PageHeader } from "@/components/PageHeader";
 import { Reveal, SmartImage } from "@/components/MotionPrimitives";
-import { PageSeoSync } from "@/components/PageSeoSync";
-import { fetchBlogs } from "@/lib/store-service";
-import type { BlogPostDoc } from "@/types/store";
+import { generateSeoMetadata } from "@/lib/page-metadata";
+import { fetchBlogsServer } from "@/lib/server-store";
+import { buildBreadcrumb, buildGraph } from "@/lib/structured-data";
 
-export default function BlogIndexPage() {
-  const [posts, setPosts] = useState<BlogPostDoc[]>([]);
-  const [loading, setLoading] = useState(true);
+export async function generateMetadata() {
+  return generateSeoMetadata("blog", "/blog", {
+    title: "Journal: Cricket & Training Guides",
+    description:
+      "Cricket bat size guides, willow comparisons, knocking-in steps, gym glove advice and running layers — practical UK guides from Yozaimpex.",
+  });
+}
 
-  useEffect(() => {
-    let active = true;
-    fetchBlogs(true)
-      .then((list) => {
-        if (active) setPosts(list);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+export default async function BlogIndexPage() {
+  const posts = await fetchBlogsServer(true);
 
   return (
     <main>
-      <PageSeoSync pageKey="blog" />
       <PageHeader
         kicker="JOURNAL & TRAINING"
         title="Blog"
@@ -36,13 +26,11 @@ export default function BlogIndexPage() {
       />
 
       <div className="wrap">
-        {loading ? (
-          <div className="box">Loading stories...</div>
-        ) : posts.length === 0 ? (
+        {posts.length === 0 ? (
           <div className="box">
             <h2 className="type-card-title">No stories published yet</h2>
             <p className="mut">
-              Check back for gear guides, training tips, and stories from Yoza Impex.
+              Check back for gear guides, training tips, and stories from Yozaimpex.
             </p>
             <Link href="/shop" className="btn">
               Browse the shop
@@ -64,8 +52,10 @@ export default function BlogIndexPage() {
                     width={900}
                   />
                   <span style={{ fontSize: 13, opacity: 0.85 }}>
-                    {new Date(post.createdAt).toLocaleDateString()} ·{" "}
-                    {post.authorName || "Yozaimpex"}
+                    {post.createdAt
+                      ? new Date(post.createdAt).toLocaleDateString("en-GB")
+                      : ""}{" "}
+                    · {post.authorName || "Yozaimpex"}
                   </span>
                   <span className="type-section-title case-normal">
                     {post.title}
@@ -89,6 +79,15 @@ export default function BlogIndexPage() {
           </div>
         )}
       </div>
+
+      <JsonLd
+        data={buildGraph([
+          buildBreadcrumb([
+            { name: "Home", path: "/" },
+            { name: "Journal", path: "/blog" },
+          ]),
+        ])}
+      />
     </main>
   );
 }

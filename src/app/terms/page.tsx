@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
+import { buildMetadata } from "@/lib/page-metadata";
 
-export const metadata = {
-  title: "Terms & conditions — Yoza Impex",
-};
+export const metadata = buildMetadata({
+  title: "Terms & Conditions",
+  description:
+    "Yozaimpex terms and conditions: GBP prices including VAT where applicable, orders, accounts, delivery, returns and your UK consumer rights.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
@@ -17,7 +21,7 @@ export default function TermsPage() {
         <h2>Products and availability</h2>
         <p>Product listings describe the items available in our store. Colors may appear different depending on your screen. Products and options are subject to availability.</p>
         <h2>Prices and orders</h2>
-        <p>Review the items, quantities, delivery address, and total before placing an order. The applicable prices, delivery charges, and available payment methods are shown at checkout. If an item is unavailable or there is a pricing error, we may contact you about your options.</p>
+        <p>Review the items, quantities, delivery address, and total before placing an order. All prices are shown in pounds sterling (GBP), including VAT where applicable, and the applicable prices, delivery charges, and available payment methods are shown at checkout before you pay. If an item is unavailable or there is a pricing error, we may contact you about your options.</p>
         <h2>Your account</h2>
         <p>Keep your sign-in details secure and make sure your contact and delivery information is accurate. Contact us if you think someone has accessed your account without permission.</p>
         <h2>Shipping, returns, and refunds</h2>

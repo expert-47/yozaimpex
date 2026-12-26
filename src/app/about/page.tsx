@@ -1,16 +1,19 @@
 import { PageHeader } from "@/components/PageHeader";
 import { MagneticLink, Reveal, SmartImage } from "@/components/MotionPrimitives";
-import { PageSeoSync } from "@/components/PageSeoSync";
 import { TEAM_MEMBERS } from "@/data/catalog";
+import { generateSeoMetadata } from "@/lib/page-metadata";
 
-export const metadata = {
-  title: "About — Yozaimpex",
-};
+export async function generateMetadata() {
+  return generateSeoMetadata("about", "/about", {
+    title: "About Yozaimpex",
+    description:
+      "Made by athletes, for athletes. Learn the Yozaimpex story — sports gear tested on real pitches, tracks and courts, with fair GBP prices.",
+  });
+}
 
 export default function AboutPage() {
   return (
     <main>
-      <PageSeoSync pageKey="about" />
       <PageHeader kicker="OUR STORY" title="Made by athletes, for athletes" />
 
       <section className="sp" style={{ marginTop: 20 }}>

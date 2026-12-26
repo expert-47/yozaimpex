@@ -16,6 +16,7 @@ import { MagneticButton, SmartImage } from "@/components/MotionPrimitives";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
 import { blobToDataUrl, validateAvatarFile, type AvatarEncodeResult } from "@/lib/avatar";
+import { formatPrice } from "@/lib/money";
 import {
   fetchUserOrders,
   getGoogleAvatarUrl,
@@ -73,14 +74,14 @@ function OrderCard({ order }: { order: OrderDoc }) {
         <div>
           <span className="order-num">Order {order.orderNumber}</span>
           <p className="order-amount">
-            ${order.total}{" "}
+            {formatPrice(order.total)}{" "}
             <span className="order-amount-sub">
               · {order.items.length} item{order.items.length === 1 ? "" : "s"}
             </span>
           </p>
           <span className="order-date">
             Placed on{" "}
-            {created.toLocaleDateString(undefined, {
+            {created.toLocaleDateString("en-GB", {
               year: "numeric",
               month: "short",
               day: "numeric",
@@ -99,7 +100,7 @@ function OrderCard({ order }: { order: OrderDoc }) {
         </div>
         <div>
           <span className="order-sum-label">Delivery fee</span>
-          <b>{order.deliveryFee > 0 ? `$${order.deliveryFee}` : "Free"}</b>
+          <b>{order.deliveryFee > 0 ? formatPrice(order.deliveryFee) : "Free"}</b>
         </div>
         <div className="order-summary-ship">
           <span className="order-sum-label">Ship to</span>
@@ -142,11 +143,11 @@ function OrderCard({ order }: { order: OrderDoc }) {
             <span className="order-item-info">
               <b className="order-item-name">{item.name}</b>
               <span className="order-item-meta">
-                Qty {item.quantity} · ${item.price}
+                Qty {item.quantity} · {formatPrice(item.price)}
                 {item.size ? ` · Size ${item.size}` : ""}
               </span>
             </span>
-            <b className="order-item-price">${item.price * item.quantity}</b>
+            <b className="order-item-price">{formatPrice(item.price * item.quantity)}</b>
           </li>
         ))}
       </ul>
@@ -154,15 +155,15 @@ function OrderCard({ order }: { order: OrderDoc }) {
       <div className="order-totals">
         <div className="order-total-row">
           <span>Subtotal</span>
-          <span>${order.subtotal}</span>
+          <span>{formatPrice(order.subtotal)}</span>
         </div>
         <div className="order-total-row">
           <span>Delivery</span>
-          <span>{order.deliveryFee > 0 ? `$${order.deliveryFee}` : "Free"}</span>
+          <span>{order.deliveryFee > 0 ? formatPrice(order.deliveryFee) : "Free"}</span>
         </div>
         <div className="order-total-row is-grand">
           <span>Total</span>
-          <span>${order.total}</span>
+          <span>{formatPrice(order.total)}</span>
         </div>
       </div>
 

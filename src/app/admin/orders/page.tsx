@@ -5,6 +5,7 @@ import { useAdminData } from "@/components/admin/AdminShell";
 import { ADMIN_SECTIONS } from "@/components/admin/nav";
 import { OrdersManager } from "@/components/admin/OrdersManager";
 import { useStore } from "@/context/StoreContext";
+import { formatPrice } from "@/lib/money";
 
 export default function AdminOrdersPage() {
   const { orders, users, blogs, loadAdminData } = useAdminData();
@@ -35,7 +36,7 @@ export default function AdminOrdersPage() {
         </div>
         <div className="adm-kpi-card">
           <span>TOTAL REVENUE</span>
-          <b>${metrics.revenue}</b>
+          <b>{formatPrice(metrics.revenue)}</b>
           <small>Non-cancelled orders</small>
         </div>
         <div className="adm-kpi-card">

@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useStore } from "@/context/StoreContext";
-import { TESTIMONIALS } from "@/data/catalog";
+import { productPath } from "@/lib/site-config";
 import { fetchHomeReviews } from "@/lib/store-service";
 import type { ReviewDoc } from "@/types/store";
 
@@ -48,16 +48,6 @@ function mapToSlides(
   }));
 }
 
-function fallbackSlides(): ReviewSlide[] {
-  return TESTIMONIALS.map((t, idx) => ({
-    id: `sample-${idx}`,
-    quote: t.quote,
-    author: t.author,
-    rating: 5,
-    isReal: false,
-  }));
-}
-
 export function HomeReviewsSlider() {
   const { products } = useStore();
   const reduced = useReducedMotion();
@@ -80,12 +70,11 @@ export function HomeReviewsSlider() {
     [products]
   );
 
+  // Only real submitted reviews are ever shown. With no reviews yet the
+  // section is hidden entirely — no sample/testimonial substitutes.
   const slides = useMemo(() => {
-    if (realReviews === null) return [];
-    if (realReviews.length > 0) {
-      return mapToSlides(realReviews, productNameById);
-    }
-    return fallbackSlides();
+    if (!realReviews || realReviews.length === 0) return [];
+    return mapToSlides(realReviews, productNameById);
   }, [realReviews, productNameById]);
 
   const total = slides.length;
@@ -135,19 +124,8 @@ export function HomeReviewsSlider() {
       onBlurCapture={() => setPaused(false)}
     >
       <p className="player-reviews-source">
-        {usingReal ? (
-          <>
-            <span className="player-reviews-badge">Live reviews</span> from
-            verified players
-          </>
-        ) : (
-          <>
-            <span className="player-reviews-badge player-reviews-badge--sample">
-              Player favorites
-            </span>{" "}
-            — be the first to leave a review on our gear
-          </>
-        )}
+        <span className="player-reviews-badge">Live reviews</span> from
+        verified players
       </p>
 
       <div className="player-reviews-stage">
@@ -182,7 +160,16 @@ export function HomeReviewsSlider() {
                   {current.isReal && current.productName && current.productId ? (
                     <p className="player-review-product mut">
                       Reviewed{" "}
-                      <Link href={`/product/${current.productId}`}>
+                      <Link
+                        href={
+                          (() => {
+                            const found = products.find(
+                              (item) => item.id === current.productId,
+                            );
+                            return found ? productPath(found) : "/shop";
+                          })()
+                        }
+                      >
                         {current.productName}
                       </Link>
                     </p>

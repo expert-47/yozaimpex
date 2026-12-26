@@ -12,7 +12,9 @@ import {
   getValidProductColors,
   getValidProductSizes,
 } from "@/lib/product-options";
+import { formatPrice } from "@/lib/money";
 import { REVIEW_COMMENT_MAX_LENGTH } from "@/lib/review-utils";
+import { categoryPath } from "@/lib/site-config";
 import {
   fetchProductById,
   fetchProductReviews,
@@ -30,11 +32,15 @@ interface ReviewFormValues {
 export function ProductDetailClient({
   productId,
   initialProduct,
+  initialReviews,
+  relatedProducts,
 }: {
   productId: string;
   initialProduct?: StoreProduct;
+  initialReviews?: ReviewDoc[];
+  relatedProducts?: StoreProduct[];
 }) {
-  const { products, addItem, showToast } = useStore();
+  const { products, addItem, showToast, siteContent } = useStore();
   const { user, profile, isAdmin } = useAuth();
 
   const [fetchedProduct, setFetchedProduct] = useState<StoreProduct | null>(
@@ -67,7 +73,7 @@ export function ProductDetailClient({
     };
   }, [productId]);
 
-  const [reviews, setReviews] = useState<ReviewDoc[]>([]);
+  const [reviews, setReviews] = useState<ReviewDoc[]>(initialReviews ?? []);
   const [myReviewDoc, setMyReviewDoc] = useState<ReviewDoc | null>(null);
   const [myReviewLoadedFor, setMyReviewLoadedFor] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState("");
@@ -113,10 +119,17 @@ export function ProductDetailClient({
   const [selectedSize, setSelectedSize] = useState("M");
   const [qty, setQty] = useState(1);
 
-  const related = useMemo(
-    () => products.filter((item) => item.id !== productId).slice(0, 4),
-    [products, productId]
-  );
+  const related = useMemo(() => {
+    if (relatedProducts && relatedProducts.length > 0) return relatedProducts;
+    const current = products.find((item) => item.id === productId);
+    const sameCategory = products.filter(
+      (item) => item.id !== productId && item.category === current?.category
+    );
+    const others = products.filter(
+      (item) => item.id !== productId && item.category !== current?.category
+    );
+    return [...sameCategory, ...others].slice(0, 4);
+  }, [products, productId, relatedProducts]);
 
   const colorOptions = useMemo(
     () => getValidProductColors(product?.colors),
@@ -127,16 +140,13 @@ export function ProductDetailClient({
     [product]
   );
 
+  // Ratings come ONLY from real submitted reviews. Products with no
+  // reviews show "No reviews yet" — never a seeded/default score.
   const displayRating = useMemo(() => {
-    if (reviews.length > 0) {
-      const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
-      return { avg: avg.toFixed(1), count: reviews.length };
-    }
-    return {
-      avg: product ? product.rating.toFixed(1) : "4.9",
-      count: product?.reviewCount ?? 0,
-    };
-  }, [reviews, product]);
+    if (reviews.length === 0) return null;
+    const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+    return { avg: avg.toFixed(1), count: reviews.length };
+  }, [reviews]);
 
   const handleAdd = () => {
     if (!product) return;
@@ -225,7 +235,7 @@ export function ProductDetailClient({
                 key={`${activeThumb.url}-${activeThumb.imageIndex}`}
                 src={activeThumb.url}
                 imageIndexOrId={activeThumb.imageIndex}
-                alt={product.name}
+                alt={`${product.name} — ${product.category} product photo`}
                 width={1000}
                 priority
               />
@@ -253,22 +263,37 @@ export function ProductDetailClient({
           <Reveal>
           <div>
             <p className="mut" style={{ margin: 0 }}>
-              {product.category}
+              <Link
+                href={categoryPath(product.category)}
+                style={{ textDecoration: "underline" }}
+              >
+                {product.category}
+              </Link>
             </p>
             <h1 className="store-page-title">
               {product.name}
             </h1>
             <p className="type-price">
-              ${product.price}{" "}
+              {formatPrice(product.price)}{" "}
               {product.oldPrice ? (
                 <s className="mut" style={{ fontSize: "0.72em" }}>
-                  ${product.oldPrice}
+                  {formatPrice(product.oldPrice)}
                 </s>
               ) : null}
             </p>
-            <p className="mut">
-              ★★★★★ {displayRating.avg} ({displayRating.count} reviews)
+            <p className="mut" style={{ fontSize: 13, marginTop: -6 }}>
+              Prices in GBP, including VAT where applicable.
             </p>
+            {displayRating ? (
+              <p className="mut" aria-label={`Rated ${displayRating.avg} out of 5 from ${displayRating.count} reviews`}>
+                {"★".repeat(Math.max(1, Math.min(5, Math.round(Number(displayRating.avg)))))}
+                {" "}
+                {displayRating.avg} ({displayRating.count}{" "}
+                {displayRating.count === 1 ? "review" : "reviews"})
+              </p>
+            ) : (
+              <p className="mut">No customer reviews yet.</p>
+            )}
             <p style={{ lineHeight: 1.7, maxWidth: 520 }}>{product.description}</p>
 
             {colorOptions.length > 0 ? (
@@ -349,22 +374,43 @@ export function ProductDetailClient({
               </MagneticButton>
             </div>
 
-            <details className="acc" open>
-              <summary>Details</summary>
-              <p>
-                Moisture-wicking, four-way stretch, anti-odour finish. Machine
-                washable at 30°.
-              </p>
-            </details>
+            {product.specs && product.specs.length > 0 ? (
+              <details className="acc" open>
+                <summary>Specification</summary>
+                <dl style={{ margin: 0, lineHeight: 1.8 }}>
+                  {product.specs.map((spec) => (
+                    <div
+                      key={spec.label}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: 16,
+                        borderBottom: "1px solid #e3dfd3",
+                        padding: "6px 0",
+                      }}
+                    >
+                      <dt className="mut">{spec.label}</dt>
+                      <dd style={{ margin: 0, textAlign: "right" }}>
+                        {spec.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            ) : null}
             <details className="acc">
               <summary>Shipping &amp; returns</summary>
               <p>
-                Free delivery over $75. Easy 30-day returns. See our{" "}
+                Free UK delivery over{" "}
+                {formatPrice(siteContent.freeShippingThreshold || 75)} —
+                otherwise {formatPrice(siteContent.flatShippingFee ?? 6)}{" "}
+                (2–5 working days). 30-day returns promise, plus your 14-day
+                statutory cancellation right. See our{" "}
                 <Link
                   href="/shipping-returns"
                   style={{ textDecoration: "underline" }}
                 >
-                  policy
+                  shipping &amp; returns policy
                 </Link>
                 .
               </p>
@@ -408,7 +454,7 @@ export function ProductDetailClient({
                 <p style={{ margin: "0 0 6px" }}>
                   <b>{"★".repeat(myReview.rating)}</b>{" "}
                   <span className="mut">
-                    · {new Date(myReview.createdAt).toLocaleDateString()}
+                    · {new Date(myReview.createdAt).toLocaleDateString("en-GB")}
                   </span>
                 </p>
                 <p style={{ margin: 0 }}>{myReview.comment}</p>
@@ -541,7 +587,7 @@ export function ProductDetailClient({
                     </div>
                   </div>
                   <p className="mut" style={{ fontSize: 12, margin: "4px 0 10px" }}>
-                    {new Date(rev.createdAt).toLocaleDateString()}
+                    {new Date(rev.createdAt).toLocaleDateString("en-GB")}
                   </p>
                   <p style={{ margin: 0, lineHeight: 1.6 }}>{rev.comment}</p>
                 </div>

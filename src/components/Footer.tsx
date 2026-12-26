@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { MagneticButton } from "@/components/MotionPrimitives";
 import { SocialLinks } from "@/components/SocialIcons";
+import { categoryPath, hasRealPhone } from "@/lib/site-config";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
 
@@ -63,8 +64,12 @@ export function Footer() {
           <p className="mut" style={{ fontSize: 14, marginTop: 20 }}>
             {siteContent.contactEmail}
             <br />
-            {siteContent.contactPhone}
-            <br />
+            {hasRealPhone(siteContent.contactPhone) ? (
+              <>
+                {siteContent.contactPhone}
+                <br />
+              </>
+            ) : null}
             {siteContent.contactHours}
           </p>
         </div>
@@ -80,7 +85,7 @@ export function Footer() {
               .slice(0, 6)
               .map((cat) => (
                 <li key={cat.id}>
-                  <Link href={`/shop?cat=${encodeURIComponent(cat.name)}`}>
+                  <Link href={categoryPath(cat.slug || cat.name)}>
                     {cat.name}
                   </Link>
                 </li>

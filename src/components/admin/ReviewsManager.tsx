@@ -7,6 +7,7 @@ import {
   filterAndSortReviews,
   type ReviewSort,
 } from "@/lib/review-utils";
+import { productPath } from "@/lib/site-config";
 import type { ReviewDoc } from "@/types/store";
 
 const SORT_OPTIONS: { value: ReviewSort; label: string }[] = [
@@ -187,7 +188,12 @@ export function ReviewsManager({
                 <div className="adm-review-product">
                   <span className="mut">Product</span>
                   <Link
-                    href={`/product/${encodeURIComponent(review.productId)}`}
+                    href={(() => {
+                      const product = products.find(
+                        (item) => String(item.id) === String(review.productId),
+                      );
+                      return product ? productPath(product) : "/shop";
+                    })()}
                   >
                     {productName}
                   </Link>

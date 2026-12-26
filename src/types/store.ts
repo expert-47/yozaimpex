@@ -38,6 +38,12 @@ export interface ProductColor {
   hex: string;
 }
 
+/** One row of a product specification table (e.g. { label: "Willow", value: "Kashmir" }). */
+export interface ProductSpec {
+  label: string;
+  value: string;
+}
+
 export interface StoreProduct {
   id: string;
   name: string;
@@ -55,6 +61,7 @@ export interface StoreProduct {
   reviewCount: number;
   colors: ProductColor[];
   sizes: string[];
+  specs?: ProductSpec[];
   stock: number;
   featured: boolean;
   createdAt?: string;

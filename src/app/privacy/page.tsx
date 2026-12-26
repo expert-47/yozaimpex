@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
+import { buildMetadata } from "@/lib/page-metadata";
 
-export const metadata = {
-  title: "Privacy policy — Yoza Impex",
-};
+export const metadata = buildMetadata({
+  title: "Privacy Policy",
+  description:
+    "How Yozaimpex handles your personal information when you browse, shop or contact us in the UK — accounts, orders, reviews and your choices.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
@@ -11,7 +15,7 @@ export default function PrivacyPage() {
       <PageHeader
         kicker="STORE POLICIES"
         title="Privacy policy"
-        description="How Yoza Impex handles personal information when you browse, shop, or contact us."
+        description="How Yozaimpex handles personal information when you browse, shop, or contact us."
       />
       <div className="prose">
         <h2>Information we collect</h2>

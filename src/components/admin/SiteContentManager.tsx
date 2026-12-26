@@ -213,7 +213,7 @@ export function SiteContentManager({
         <div className="two-fields">
           <div>
             <label className="l" htmlFor="sc-free">
-              Free Shipping Threshold ($)
+              Free Shipping Threshold (£)
             </label>
             <input
               className="fi"
@@ -231,7 +231,7 @@ export function SiteContentManager({
           </div>
           <div>
             <label className="l" htmlFor="sc-flat">
-              Flat Shipping Fee ($)
+              Flat Shipping Fee (£)
             </label>
             <input
               className="fi"

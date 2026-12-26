@@ -46,6 +46,7 @@ export interface Product {
   reviewCount: number;
   colors: readonly { name: string; hex: string }[];
   sizes: readonly string[];
+  specs?: readonly { label: string; value: string }[];
 }
 
 const DEFAULT_COLORS = [
@@ -55,6 +56,12 @@ const DEFAULT_COLORS = [
 ] as const;
 
 const DEFAULT_SIZES = ["S", "M", "L", "XL"] as const;
+
+// NOTE: ratings/reviewCounts are intentionally 0. Only real customer reviews
+// (submitted through the store and stored in the reviews table) may ever be
+// displayed or included in structured data.
+const UK_SHOE_SIZES = ["UK 6", "UK 7", "UK 8", "UK 9", "UK 10", "UK 11"] as const;
+const BAT_SIZES = ["Size 3", "Size 4", "Size 5", "Size 6", "Harrow", "SH"] as const;
 
 export const PRODUCTS: Product[] = [
   {
@@ -67,10 +74,14 @@ export const PRODUCTS: Product[] = [
     tag: "NEW",
     description:
       "Engineered for speed and comfort. Lightweight breathable fabric, reinforced stitching and a fit that stays put through the final whistle.",
-    rating: 4.9,
-    reviewCount: 128,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
-    sizes: DEFAULT_SIZES,
+    sizes: UK_SHOE_SIZES,
+    specs: [
+      { label: "Best for", value: "Firm natural pitches" },
+      { label: "Fit", value: "Athletic — size up if between sizes" },
+    ],
   },
   {
     id: 2,
@@ -81,10 +92,10 @@ export const PRODUCTS: Product[] = [
     tag: "BEST SELLER",
     description:
       "Featherlight cushioning, a carbon-fibre plate and a knit upper that moves with you. Built for the last kilometre.",
-    rating: 4.9,
-    reviewCount: 128,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
-    sizes: DEFAULT_SIZES,
+    sizes: UK_SHOE_SIZES,
   },
   {
     id: 3,
@@ -94,11 +105,18 @@ export const PRODUCTS: Product[] = [
     oldPrice: 219,
     imageIndex: 2,
     description:
-      "Engineered for explosive boundary-clearing power with a balanced pickup and hand-selected willow feel.",
-    rating: 4.9,
-    reviewCount: 94,
-    colors: DEFAULT_COLORS,
-    sizes: DEFAULT_SIZES,
+      "A balanced willow cricket bat for junior and club batters, with a forgiving sweet spot for developing technique. Choose the bat size by height — Size 3 to Harrow for juniors, SH for adult short handle — and knock the bat in with an old ball before match use. See the size guide and knocking-in guide in our journal.",
+    rating: 0,
+    reviewCount: 0,
+    colors: [{ name: "Natural willow", hex: "#C8A165" }],
+    sizes: BAT_SIZES,
+    specs: [
+      { label: "Material", value: "Willow" },
+      { label: "Handle", value: "Rubber grip" },
+      { label: "Sizes", value: "Junior Size 3–6, Harrow and SH" },
+      { label: "Player level", value: "Junior and club cricket" },
+      { label: "Preparation", value: "Knock in with an old ball before match use" },
+    ],
   },
   {
     id: 4,
@@ -109,8 +127,8 @@ export const PRODUCTS: Product[] = [
     tag: "NEW",
     description:
       "Sweat-wicking four-way stretch mesh tee designed for high-intensity gym sessions and daily conditioning.",
-    rating: 4.8,
-    reviewCount: 112,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
     sizes: DEFAULT_SIZES,
   },
@@ -122,10 +140,10 @@ export const PRODUCTS: Product[] = [
     imageIndex: 4,
     description:
       "Locked-in ankle stability, responsive court cushioning and multi-directional grip built for quick cuts.",
-    rating: 4.9,
-    reviewCount: 76,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
-    sizes: DEFAULT_SIZES,
+    sizes: UK_SHOE_SIZES,
   },
   {
     id: 6,
@@ -136,10 +154,14 @@ export const PRODUCTS: Product[] = [
     imageIndex: 5,
     description:
       "Ultralight split-hem running shorts with ventilated side panels and a bounce-free zip pocket.",
-    rating: 4.8,
-    reviewCount: 83,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
     sizes: DEFAULT_SIZES,
+    specs: [
+      { label: "Pocket", value: "Rear bounce-free zip pocket" },
+      { label: "Fit", value: "Split hem for stride freedom" },
+    ],
   },
   {
     id: 7,
@@ -149,10 +171,14 @@ export const PRODUCTS: Product[] = [
     imageIndex: 6,
     description:
       "Padded palm grip with breathable wrist wraps for heavy lifts, pull-ups and kettlebell circuits.",
-    rating: 4.9,
-    reviewCount: 61,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
     sizes: DEFAULT_SIZES,
+    specs: [
+      { label: "Palm", value: "Padded grip panel" },
+      { label: "Wrist", value: "Breathable wrap support" },
+    ],
   },
   {
     id: 8,
@@ -163,8 +189,8 @@ export const PRODUCTS: Product[] = [
     tag: "HOT",
     description:
       "Lightweight match-grade kit with laser-cut ventilation zones and an athletic tailored cut.",
-    rating: 4.9,
-    reviewCount: 145,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
     sizes: DEFAULT_SIZES,
   },
@@ -177,10 +203,10 @@ export const PRODUCTS: Product[] = [
     imageIndex: 1,
     description:
       "High-grip contact latex palm and ergonomic finger spine protection for confident match-saving stops.",
-    rating: 4.8,
-    reviewCount: 52,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
-    sizes: DEFAULT_SIZES,
+    sizes: ["8", "9", "10", "11"],
   },
   {
     id: 10,
@@ -190,8 +216,8 @@ export const PRODUCTS: Product[] = [
     imageIndex: 2,
     description:
       "Featherweight race-day singlet with bonded seams to prevent chafing over marathon distances.",
-    rating: 4.9,
-    reviewCount: 47,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
     sizes: DEFAULT_SIZES,
   },
@@ -204,10 +230,10 @@ export const PRODUCTS: Product[] = [
     tag: "NEW",
     description:
       "High-density dual-layer foam protection with articulated knee rolls so you can sprint between wickets.",
-    rating: 4.9,
-    reviewCount: 68,
-    colors: DEFAULT_COLORS,
-    sizes: DEFAULT_SIZES,
+    rating: 0,
+    reviewCount: 0,
+    colors: [{ name: "White", hex: "#F5F5F0" }],
+    sizes: ["Small", "Medium", "Large"],
   },
   {
     id: 12,
@@ -217,10 +243,14 @@ export const PRODUCTS: Product[] = [
     imageIndex: 4,
     description:
       "Composite microfiber cover with deep channels for indoor hardwood and outdoor streetball control.",
-    rating: 4.9,
-    reviewCount: 89,
+    rating: 0,
+    reviewCount: 0,
     colors: DEFAULT_COLORS,
-    sizes: DEFAULT_SIZES,
+    sizes: ["Size 6", "Size 7"],
+    specs: [
+      { label: "Size 6", value: "Women's and youth basketball" },
+      { label: "Size 7", value: "Standard adult men's basketball" },
+    ],
   },
 ];
 
@@ -263,27 +293,6 @@ export const COLLECTIONS: readonly {
   { title: "Last Chance", count: 30, imageIndex: 5, category: "All" },
 ];
 
-export const TESTIMONIALS: readonly {
-  quote: string;
-  author: string;
-}[] = [
-  {
-    quote:
-      "“The best boots I have owned. Light, grippy and they still look new after a full season.”",
-    author: "Ali R., Club striker",
-  },
-  {
-    quote:
-      "“Ordered on Monday, played in them on Thursday. Fit and quality are unreal for the price.”",
-    author: "Sara K., Runner",
-  },
-  {
-    quote:
-      "“Our whole academy kits up with Yozaimpex now. Great team orders service.”",
-    author: "Coach Bilal, Academy",
-  },
-];
-
 export const TEAM_MEMBERS: readonly {
   name: string;
   role: string;
@@ -300,24 +309,29 @@ export const FAQS: readonly {
   answer: string;
 }[] = [
   {
-    question: "How long does delivery take?",
-    answer: "Orders ship within 24 hours and arrive in 2 to 5 working days.",
+    question: "How long does UK delivery take?",
+    answer:
+      "Orders with stock available are dispatched within one working day and typically arrive within 2–5 working days anywhere in the UK. Delivery is free over £75 (otherwise £6).",
   },
   {
     question: "What is your return policy?",
-    answer: "Return unused items within 30 days for a full refund or exchange.",
+    answer:
+      "Unused items in their original packaging can be returned within 30 days for a refund or exchange. Your statutory rights are separate: UK online purchases can be cancelled within 14 days of delivery under the Consumer Contracts Regulations 2013. Faulty items are always covered — see our shipping & returns page for full terms.",
   },
   {
     question: "How do I find my size?",
-    answer: "Check the size chart on each product page, or message us and we will help.",
+    answer:
+      "Each product page lists the sizes available and the specification (for cricket bats: willow, size and weight; for footwear: UK sizes). Our journal has size-by-height guidance for junior cricket bats and a measuring guide for gym gloves. Still unsure? Contact us and we will help.",
   },
   {
-    question: "Do you offer cash on delivery?",
-    answer: "Yes, cash on delivery is available in selected cities.",
+    question: "Are your prices in pounds? Is VAT included?",
+    answer:
+      "Yes — all prices are shown in GBP. Prices including VAT where applicable are shown before you pay, with delivery costs confirmed at checkout.",
   },
   {
     question: "Can I order custom team kits?",
-    answer: "Yes. Contact us with your squad size and designs for a quote.",
+    answer:
+      "Yes. For grassroots football clubs, academies and schools, contact us with squad sizes, numbers and your colours for a quote.",
   },
   {
     question: "How can I track my order?",

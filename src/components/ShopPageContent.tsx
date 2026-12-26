@@ -1,16 +1,20 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { FeaturedDropCard } from "@/components/FeaturedDropCard";
 import { ShopPagination } from "@/components/ShopPagination";
 import { useStore } from "@/context/StoreContext";
+import { formatPrice } from "@/lib/money";
 import { getValidProductColors, getValidProductSizes } from "@/lib/product-options";
 import {
   filterShopProducts,
   paginateShopResults,
   readShopFilters,
 } from "@/lib/shop-filters";
+import type { CategoryDoc, StoreProduct } from "@/types/store";
+
+export type ShopSearchParamsRecord = Record<string, string | string[] | undefined>;
 
 const sortOptions = [
   ["featured", "Featured"],
@@ -20,11 +24,31 @@ const sortOptions = [
   ["name", "Name: A–Z"],
 ] as const;
 
-export function ShopPageContent() {
-  const { products, categories } = useStore();
-  const searchParams = useSearchParams();
+export function ShopPageContent({
+  initialProducts,
+  initialCategories,
+  searchParamsRecord,
+}: {
+  initialProducts?: StoreProduct[];
+  initialCategories?: CategoryDoc[];
+  searchParamsRecord?: ShopSearchParamsRecord;
+} = {}) {
+  const { products: contextProducts, categories: contextCategories } = useStore();
+  // Server-rendered initial data (SEO): the grid is in the HTML before any
+  // JavaScript runs. Falls back to the client store only if reused without
+  // server props.
+  const products = initialProducts ?? contextProducts;
+  const categories = initialCategories ?? contextCategories;
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = "/shop";
+  const searchParams = useMemo(() => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(searchParamsRecord ?? {})) {
+      if (Array.isArray(value)) value.forEach((v) => params.append(key, v));
+      else if (value !== undefined) params.set(key, value);
+    }
+    return params;
+  }, [searchParamsRecord]);
   const [showFilters, setShowFilters] = useState(false);
   const [priceError, setPriceError] = useState("");
   const [searchDraft, setSearchDraft] = useState(() =>
@@ -180,10 +204,10 @@ export function ShopPageContent() {
       remove: () => toggle("color", label),
     })),
     ...(filters.min !== null
-      ? [{ label: `From $${filters.min}`, remove: () => set("min", "") }]
+      ? [{ label: `From ${formatPrice(filters.min)}`, remove: () => set("min", "") }]
       : []),
     ...(filters.max !== null
-      ? [{ label: `Up to $${filters.max}`, remove: () => set("max", "") }]
+      ? [{ label: `Up to ${formatPrice(filters.max)}`, remove: () => set("max", "") }]
       : []),
     ...(filters.inStock
       ? [{ label: "In stock", remove: () => set("stock", "") }]
@@ -303,7 +327,7 @@ export function ShopPageContent() {
             }}
           >
             <fieldset className="shop-filter-block">
-              <legend>Price ($)</legend>
+              <legend>Price (£)</legend>
               <div className="shop-price-fields">
                 <label>
                   Min

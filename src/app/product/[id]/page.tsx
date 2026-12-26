@@ -1,17 +1,22 @@
-import { ProductDetailClient } from "@/components/ProductDetailClient";
-import { PRODUCTS } from "@/data/catalog";
-import { fallbackProducts } from "@/lib/store-service";
+import { notFound, permanentRedirect } from "next/navigation";
+import { fetchProductByIdServer } from "@/lib/server-store";
+import { productPath } from "@/lib/site-config";
 
-export async function generateStaticParams() {
-  return PRODUCTS.map((p) => ({ id: String(p.id) }));
-}
+// HTTP crawlers are redirected with a real 308 in proxy.ts; this page is
+// the backstop for in-app navigations.
+export const instant = false;
 
-export default async function ProductByIdPage({
+/**
+ * Legacy /product/{id} URLs permanently redirect (308, the permanent
+ * equivalent of 301) to the canonical keyword URL /{category}/{slug}.
+ */
+export default async function LegacyProductPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const fallback = fallbackProducts().find((item) => item.id === id);
-  return <ProductDetailClient productId={id} initialProduct={fallback} />;
+  const product = await fetchProductByIdServer(decodeURIComponent(id));
+  if (!product) notFound();
+  permanentRedirect(productPath(product));
 }

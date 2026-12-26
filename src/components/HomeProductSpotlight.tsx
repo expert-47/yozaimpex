@@ -7,7 +7,9 @@ import {
   SmartImage,
 } from "@/components/MotionPrimitives";
 import { useStore } from "@/context/StoreContext";
+import { formatPrice } from "@/lib/money";
 import { getValidProductColors } from "@/lib/product-options";
+import { productPath } from "@/lib/site-config";
 import { truncateDescription } from "@/lib/text-utils";
 import type { StoreProduct } from "@/types/store";
 
@@ -47,7 +49,7 @@ export function HomeProductSpotlight() {
           <SmartImage
             src={product.imageUrl}
             imageIndexOrId={product.imageIndex}
-            alt={product.name}
+            alt={`${product.name} (${product.category})`}
             width={900}
           />
         </Reveal>
@@ -74,9 +76,9 @@ export function HomeProductSpotlight() {
           ) : null}
 
           <p className="spotlight-price-row">
-            <span className="type-price">${product.price}</span>
+            <span className="type-price">{formatPrice(product.price)}</span>
             {product.oldPrice ? (
-              <s className="mut spotlight-old-price">${product.oldPrice}</s>
+              <s className="mut spotlight-old-price">{formatPrice(product.oldPrice)}</s>
             ) : null}
           </p>
 
@@ -96,7 +98,7 @@ export function HomeProductSpotlight() {
             </div>
           ) : null}
 
-          <MagneticLink href={`/product/${product.id}`} className="btn spotlight-cta">
+          <MagneticLink href={productPath(product)} className="btn spotlight-cta">
             View product
           </MagneticLink>
         </Reveal>
