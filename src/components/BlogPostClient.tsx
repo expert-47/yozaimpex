@@ -58,10 +58,7 @@ export function BlogPostClient({ slug }: { slug: string }) {
       />
 
       <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
+        <span className="page-kicker mut">
           {new Date(post.createdAt).toLocaleDateString()} ·{" "}
           {post.authorName || "Yozaimpex"}
         </span>

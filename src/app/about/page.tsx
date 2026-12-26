@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/PageHeader";
 import { MagneticLink, Reveal, SmartImage } from "@/components/MotionPrimitives";
 import { PageSeoSync } from "@/components/PageSeoSync";
 import { TEAM_MEMBERS } from "@/data/catalog";
@@ -10,22 +11,14 @@ export default function AboutPage() {
   return (
     <main>
       <PageSeoSync pageKey="about" />
-      <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
-          OUR STORY
-        </span>
-        <h1 className="d">Made by athletes, for athletes</h1>
-      </header>
+      <PageHeader kicker="OUR STORY" title="Made by athletes, for athletes" />
 
       <section className="sp" style={{ marginTop: 20 }}>
         <div className="bi" id="ab">
           <SmartImage imageIndexOrId={5} alt="Yozaimpex athletes" width={900} priority />
         </div>
         <div>
-          <p style={{ fontSize: 22, lineHeight: 1.6 }}>
+          <p className="page-lead">
             Yozaimpex started with a simple idea: great sports gear should be
             accessible to every player, from weekend legends to academy stars.
           </p>
@@ -41,26 +34,26 @@ export default function AboutPage() {
 
       <section className="sec">
         <div className="sh">
-          <h2 className="d">What we stand for</h2>
+          <h2 className="type-section-title">What we stand for</h2>
         </div>
         <div
           className="pgrid"
           style={{ gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))" }}
         >
           <Reveal className="box">
-            <b className="d" style={{ fontSize: 36, color: "var(--heat)" }}>
+            <b className="type-card-title" style={{ color: "var(--heat)" }}>
               Performance
             </b>
             <p className="mut">Gear tested in real match conditions.</p>
           </Reveal>
           <Reveal className="box" delay={0.08}>
-            <b className="d" style={{ fontSize: 36, color: "var(--heat)" }}>
+            <b className="type-card-title" style={{ color: "var(--heat)" }}>
               Durability
             </b>
             <p className="mut">Built to survive season after season.</p>
           </Reveal>
           <Reveal className="box" delay={0.16}>
-            <b className="d" style={{ fontSize: 36, color: "var(--heat)" }}>
+            <b className="type-card-title" style={{ color: "var(--heat)" }}>
               Community
             </b>
             <p className="mut">We back local clubs and young talent.</p>
@@ -70,7 +63,7 @@ export default function AboutPage() {
 
       <section className="sec">
         <div className="sh">
-          <h2 className="d">The team</h2>
+          <h2 className="type-section-title">The team</h2>
         </div>
         <div
           className="pgrid"

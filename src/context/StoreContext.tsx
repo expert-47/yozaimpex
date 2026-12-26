@@ -17,9 +17,15 @@ import {
   fallbackProducts,
   fetchCategories,
   fetchProducts,
+  fetchHomePromotions,
   fetchSiteContent,
 } from "@/lib/store-service";
-import type { CategoryDoc, SiteContentDoc, StoreProduct } from "@/types/store";
+import type {
+  CategoryDoc,
+  PromotionDoc,
+  SiteContentDoc,
+  StoreProduct,
+} from "@/types/store";
 
 type CartMap = Record<string, number>;
 
@@ -32,6 +38,7 @@ interface StoreContextValue {
   products: StoreProduct[];
   categories: CategoryDoc[];
   siteContent: SiteContentDoc;
+  homePromotions: PromotionDoc[];
   refreshStoreData: () => Promise<void>;
   lines: CartLine[];
   count: number;
@@ -117,20 +124,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<StoreProduct[]>(() => fallbackProducts());
   const [categories, setCategories] = useState<CategoryDoc[]>(() => fallbackCategories());
   const [siteContent, setSiteContent] = useState<SiteContentDoc>(DEFAULT_SITE_CONTENT);
+  const [homePromotions, setHomePromotions] = useState<PromotionDoc[]>([]);
 
   const [toastMessage, setToastMessage] = useState<string>("");
   const [toastOpen, setToastOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const refreshStoreData = useCallback(async () => {
-    const [prods, cats, content] = await Promise.all([
+    const [prods, cats, content, promotions] = await Promise.all([
       fetchProducts(),
       fetchCategories(),
       fetchSiteContent(),
+      fetchHomePromotions(),
     ]);
     setProducts(prods);
     setCategories(cats);
     setSiteContent(content);
+    setHomePromotions(promotions);
   }, []);
 
   useEffect(() => {
@@ -139,11 +149,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       fetchProducts(),
       fetchCategories(),
       fetchSiteContent(),
-    ]).then(([prods, cats, content]) => {
+      fetchHomePromotions(),
+    ]).then(([prods, cats, content, promotions]) => {
       if (!active) return;
       setProducts(prods);
       setCategories(cats);
       setSiteContent(content);
+      setHomePromotions(promotions);
     });
     return () => {
       active = false;
@@ -206,6 +218,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       products,
       categories,
       siteContent,
+      homePromotions,
       refreshStoreData,
       lines,
       count,
@@ -219,6 +232,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       products,
       categories,
       siteContent,
+      homePromotions,
       refreshStoreData,
       lines,
       count,

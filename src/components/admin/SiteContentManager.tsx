@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useStore } from "@/context/StoreContext";
 import {
@@ -201,35 +202,12 @@ export function SiteContentManager({
           onChange={(e) => setDraft((d) => ({ ...d, tagline: e.target.value }))}
         />
 
-        <div className="two-fields">
-          <div>
-            <label className="l" htmlFor="sc-eyebrow">
-              Sale Banner Eyebrow
-            </label>
-            <input
-              className="fi"
-              id="sc-eyebrow"
-              type="text"
-              value={draft.saleBannerEyebrow}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, saleBannerEyebrow: e.target.value }))
-              }
-            />
-          </div>
-          <div>
-            <label className="l" htmlFor="sc-sale">
-              Sale Banner Title
-            </label>
-            <input
-              className="fi"
-              id="sc-sale"
-              type="text"
-              value={draft.saleBannerTitle}
-              onChange={(e) =>
-                setDraft((d) => ({ ...d, saleBannerTitle: e.target.value }))
-              }
-            />
-          </div>
+        <div className="note">
+          Home sale strip (countdown + carousel) is managed under{" "}
+          <Link href="/admin/promotions" style={{ fontWeight: 700 }}>
+            Admin → Promotions
+          </Link>
+          .
         </div>
 
         <div className="two-fields">

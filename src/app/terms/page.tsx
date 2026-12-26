@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/PageHeader";
 
 export const metadata = {
   title: "Terms & conditions — Yoza Impex",
@@ -7,11 +8,11 @@ export const metadata = {
 export default function TermsPage() {
   return (
     <main>
-      <header className="ph">
-        <span className="mut" style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}>STORE POLICIES</span>
-        <h1 className="d">Terms &amp; conditions</h1>
-        <p>What to expect when you browse the store, create an account, or place an order.</p>
-      </header>
+      <PageHeader
+        kicker="STORE POLICIES"
+        title="Terms & conditions"
+        description="What to expect when you browse the store, create an account, or place an order."
+      />
       <div className="prose">
         <h2>Products and availability</h2>
         <p>Product listings describe the items available in our store. Colors may appear different depending on your screen. Products and options are subject to availability.</p>

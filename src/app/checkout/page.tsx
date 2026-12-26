@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
+import { PageHeader } from "@/components/PageHeader";
 import { MagneticButton } from "@/components/MotionPrimitives";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
@@ -106,22 +107,12 @@ export default function CheckoutPage() {
 
   return (
     <main>
-      <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
-          ALMOST THERE
-        </span>
-        <h1 className="d">Checkout</h1>
-      </header>
+      <PageHeader kicker="ALMOST THERE" title="Checkout" />
 
       <div className="wrap two checkout-two">
         {orderNumber ? (
           <div className="box">
-            <h2 className="d" style={{ fontSize: 48 }}>
-              Thank you!
-            </h2>
+            <h2 className="type-section-title case-normal">Thank you!</h2>
             <p>
               Order <b>{orderNumber}</b> is confirmed and saved to your email (
               <b>{confirmedEmail}</b>).
@@ -155,9 +146,7 @@ export default function CheckoutPage() {
               </div>
             ) : null}
 
-            <h2 className="d" style={{ fontSize: 36 }}>
-              Contact
-            </h2>
+            <h2 className="type-card-title">Contact</h2>
             <FieldLabel
               htmlFor="em"
               label="Email address (used for validation & order tracking)"
@@ -178,7 +167,7 @@ export default function CheckoutPage() {
             />
             <FieldError message={errors.email?.message} />
 
-            <h2 className="d" style={{ fontSize: 36, marginTop: 28 }}>
+            <h2 className="type-card-title" style={{ marginTop: 28 }}>
               Delivery
             </h2>
             <FieldLabel htmlFor="nm" label="Full name" required />
@@ -232,7 +221,7 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            <h2 className="d" style={{ fontSize: 36, marginTop: 28 }}>
+            <h2 className="type-card-title" style={{ marginTop: 28 }}>
               Payment <span className="req-star">*</span>
             </h2>
             <label className="l">
@@ -262,9 +251,7 @@ export default function CheckoutPage() {
 
         {!orderNumber ? (
           <aside className="box" id="os">
-            <h2 className="d" style={{ fontSize: 36 }}>
-              Your order
-            </h2>
+            <h2 className="type-card-title">Your order</h2>
             {lines.length > 0 ? (
               lines.map(({ product, quantity }) => (
                 <div
@@ -298,11 +285,11 @@ export default function CheckoutPage() {
               <b>{deliveryFee === 0 ? "Free" : `$${deliveryFee}`}</b>
             </div>
             <div
+              className="type-price"
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 marginTop: 14,
-                fontSize: 20,
               }}
             >
               <b>Total</b>

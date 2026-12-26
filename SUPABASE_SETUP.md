@@ -3,7 +3,7 @@
 ## 1. Run the SQL Schema & Storage Setup (Required Once)
 1. Open your Supabase project → **SQL Editor → New query**.
 2. Copy the entire contents of `supabase/schema.sql` and click **Run**.
-   This creates all tables (`profiles`, `categories`, `products`, `reviews`, `orders`, `blogs`, `site_content`), Row Level Security policies, automatic profile triggers, rating triggers, and the public `media` Storage bucket.
+   This creates all tables (`profiles`, `categories`, `products`, `reviews`, `orders`, `blogs`, `promotions`, `site_content`), Row Level Security policies, automatic profile triggers, rating triggers, and the public `media` Storage bucket.
 
 ## 2. Configure Auth Redirect URLs
 1. In Supabase, open **Authentication → URL Configuration**. Set **Site URL** to the canonical production storefront origin (use `http://localhost:3000` for local dev).
@@ -71,14 +71,25 @@ where lower(email) = lower('admin@manazer.com');
 ## 6. Seed Starter Catalog
 1. Restart `yarn dev` if it was already running before `.env.local` was updated.
 2. Sign in at `/adminlogin` → `/admin`.
-3. Click **Seed starter catalog** in the top bar to populate the initial 12 products, 5 categories, and default Site & SEO settings.
+3. Click **Seed starter catalog** in the top bar to populate the initial 12 products, 5 categories, one default home promotion, and default Site & SEO settings.
 
-## 7. Customer Profile Photos (`/profile` avatars)
+### Existing databases (promotions table only)
+If your Supabase project predates home sale promotions, run the contents of [`supabase/promotions-migration.sql`](supabase/promotions-migration.sql) once in the SQL Editor, then use **Admin → Promotions** or seed again to insert the starter campaign when the table is empty.
+
+## 7. Home sale carousel (Admin → Promotions)
+The orange **Season sale** strip on the home page is driven by the `promotions` table—not Site & SEO.
+
+1. Sign in at `/adminlogin` → **Promotions** in the sidebar (`/admin/promotions`).
+2. **Add promotion** with eyebrow, headline (use a line break in the textarea for two lines), CTA, end date/time (live countdown), carousel order, and optional background image.
+3. Enable **Show on home carousel** and **Active**. Multiple rows appear as a manual carousel on `/`.
+4. When no eligible promotions exist (inactive, expired, or not marked for home), the block is hidden on the storefront.
+
+## 8. Customer Profile Photos (`/profile` avatars)
 Signed-in customers manage their account at `/profile` (Google sign-in and email sign-in redirect there automatically). The **Account Information** tab lets them upload a face-cropped photo that is always re-encoded as a JPEG under **200 KB**.
 
 Avatar uploads go to the `media` bucket under `avatars/<user-id>/`. If your project was set up before this feature, run the **section 9** policies from `supabase/schema.sql` once in the SQL Editor (they are `drop policy if exists` + `create policy`, so re-running the whole file is safe). Until then, uploads still work: the app falls back to storing the compressed photo directly on the `profiles.photo_url` row.
 
-## 8. Product Reviews & Admin Moderation
+## 9. Product Reviews & Admin Moderation
 - Every product page (`/product/<id>`) shows its customer reviews. A signed-in, active user can submit **one review per product**.
 - Both fields are required: an explicit **1–5 star rating** and a non-empty comment (maximum 2,000 characters). The database also checks these rules and enforces `unique (product_id, user_id)`, so duplicate submissions are rejected even if two requests race.
 - Reviews are public read-only content. Only the signed-in user can insert their own review, and only an admin can delete a review. Product average rating and review count are maintained by the database trigger.

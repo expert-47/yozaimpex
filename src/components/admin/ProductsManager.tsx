@@ -137,11 +137,7 @@ export function ProductsManager({
           description: values.description.trim(),
           rating: existing?.rating ?? 4.9,
           reviewCount: existing?.reviewCount ?? 0,
-          colors: existing?.colors ?? [
-            { name: "Blue", hex: "#2D4BFF" },
-            { name: "Black", hex: "#0E1116" },
-            { name: "Volt", hex: "#D6FF3F" },
-          ],
+          colors: existing?.colors ?? [],
           sizes: values.sizes,
           stock: Number(values.stock) || 0,
           featured: values.featured,

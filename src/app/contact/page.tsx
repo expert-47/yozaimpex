@@ -2,6 +2,7 @@
 
 import { useForm } from "react-hook-form";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
+import { PageHeader } from "@/components/PageHeader";
 import { MagneticButton } from "@/components/MotionPrimitives";
 import { PageSeoSync } from "@/components/PageSeoSync";
 import { SocialLinks } from "@/components/SocialIcons";
@@ -32,19 +33,11 @@ export default function ContactPage() {
   return (
     <main>
       <PageSeoSync pageKey="contact" />
-      <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
-          SAY HELLO
-        </span>
-        <h1 className="d">Contact</h1>
-        <p>
-          Questions about an order or a product? We reply within one business
-          day.
-        </p>
-      </header>
+      <PageHeader
+        kicker="SAY HELLO"
+        title="Contact"
+        description="Questions about an order or a product? We reply within one business day."
+      />
 
       <div className="wrap two">
         <form className="box" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -97,9 +90,7 @@ export default function ContactPage() {
         </form>
 
         <div>
-          <h2 className="d" style={{ fontSize: 44 }}>
-            Find us
-          </h2>
+          <h2 className="type-section-title case-normal">Find us</h2>
           <p style={{ lineHeight: 1.9 }}>
             {siteContent.contactEmail}
             <br />

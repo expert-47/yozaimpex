@@ -4,10 +4,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
-import { MagneticButton, SmartImage } from "@/components/MotionPrimitives";
+import { MagneticButton, Reveal, SmartImage } from "@/components/MotionPrimitives";
 import { ProductCard } from "@/components/ProductCard";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
+import {
+  getValidProductColors,
+  getValidProductSizes,
+} from "@/lib/product-options";
 import { REVIEW_COMMENT_MAX_LENGTH } from "@/lib/review-utils";
 import {
   fetchProductById,
@@ -114,6 +118,15 @@ export function ProductDetailClient({
     [products, productId]
   );
 
+  const colorOptions = useMemo(
+    () => getValidProductColors(product?.colors),
+    [product]
+  );
+  const sizeOptions = useMemo(
+    () => getValidProductSizes(product?.sizes),
+    [product]
+  );
+
   const displayRating = useMemo(() => {
     if (reviews.length > 0) {
       const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
@@ -204,7 +217,7 @@ export function ProductDetailClient({
 
   return (
     <main>
-      <div id="pd" style={{ padding: "130px 5vw 0" }}>
+      <div id="pd" className="pdp-shell">
         <div className="sp" style={{ padding: 0, alignItems: "start" }}>
           <div>
             <div className="bi bi-tall" id="mi">
@@ -225,20 +238,6 @@ export function ProductDetailClient({
                   aria-label={`View image ${idx + 1}`}
                   aria-pressed={activeThumbIdx === idx}
                   onClick={() => setActiveThumbIdx(idx)}
-                  style={{
-                    width: 88,
-                    height: 88,
-                    borderRadius: 14,
-                    border:
-                      activeThumbIdx === idx
-                        ? "2.5px solid var(--bone)"
-                        : "2px solid #cfcabd",
-                    padding: 0,
-                    overflow: "hidden",
-                    cursor: "pointer",
-                    position: "relative",
-                    background: "#2D4BFF",
-                  }}
                 >
                   <SmartImage
                     src={thumb.url}
@@ -251,6 +250,7 @@ export function ProductDetailClient({
             </div>}
           </div>
 
+          <Reveal>
           <div>
             <p className="mut" style={{ margin: 0 }}>
               {product.category}
@@ -258,10 +258,10 @@ export function ProductDetailClient({
             <h1 className="store-page-title">
               {product.name}
             </h1>
-            <p style={{ fontSize: 28, fontWeight: 700, margin: 0 }}>
+            <p className="type-price">
               ${product.price}{" "}
               {product.oldPrice ? (
-                <s className="mut" style={{ fontSize: 18 }}>
+                <s className="mut" style={{ fontSize: "0.72em" }}>
                   ${product.oldPrice}
                 </s>
               ) : null}
@@ -271,38 +271,46 @@ export function ProductDetailClient({
             </p>
             <p style={{ lineHeight: 1.7, maxWidth: 520 }}>{product.description}</p>
 
-            <p style={{ fontWeight: 600, marginBottom: 8 }}>Colour</p>
-            <div>
-              {product.colors.map((color, idx) => (
-                <button
-                  key={color.name}
-                  type="button"
-                  aria-label={color.name}
-                  className={`sw ${selectedColor === idx ? "on" : ""}`}
-                  style={{ background: color.hex }}
-                  onClick={() => setSelectedColor(idx)}
-                />
-              ))}
-            </div>
+            {colorOptions.length > 0 ? (
+              <>
+                <p style={{ fontWeight: 600, marginBottom: 8 }}>Colour</p>
+                <div>
+                  {colorOptions.map((color, idx) => (
+                    <button
+                      key={`${color.name}-${color.hex}`}
+                      type="button"
+                      aria-label={color.name}
+                      className={`sw ${selectedColor === idx ? "on" : ""}`}
+                      style={{ background: color.hex }}
+                      onClick={() => setSelectedColor(idx)}
+                    />
+                  ))}
+                </div>
+              </>
+            ) : null}
 
-            <p style={{ fontWeight: 600, margin: "20px 0 8px" }}>Size</p>
-            <div id="sz">
-              {product.sizes.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  className={`ch ${(product.sizes.includes(selectedSize) ? selectedSize : product.sizes[0]) === size ? "on" : ""}`}
-                  style={{
-                    margin: "0 8px 8px 0",
-                    minWidth: 56,
-                    justifyContent: "center",
-                  }}
-                  onClick={() => setSelectedSize(size)}
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
+            {sizeOptions.length > 0 ? (
+              <>
+                <p style={{ fontWeight: 600, margin: "20px 0 8px" }}>Size</p>
+                <div id="sz">
+                  {sizeOptions.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      className={`ch ${(sizeOptions.includes(selectedSize) ? selectedSize : sizeOptions[0]) === size ? "on" : ""}`}
+                      style={{
+                        margin: "0 8px 8px 0",
+                        minWidth: 56,
+                        justifyContent: "center",
+                      }}
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
 
             <div
               style={{
@@ -362,13 +370,14 @@ export function ProductDetailClient({
               </p>
             </details>
           </div>
+          </Reveal>
         </div>
       </div>
 
       {/* Customer Reviews (one per signed-in user per product) */}
       <section className="sec">
         <div className="sh">
-          <h2 className="d">Player reviews</h2>
+          <h2 className="type-section-title">Player reviews</h2>
           <span className="mut">
             {reviews.length} customer review{reviews.length === 1 ? "" : "s"}
           </span>
@@ -376,9 +385,7 @@ export function ProductDetailClient({
 
         <div className="wrap two">
           <div className="box">
-            <h3 className="d" style={{ fontSize: 32 }}>
-              Write a review
-            </h3>
+            <h3 className="type-card-title">Write a review</h3>
             {!user || !profile ? (
               <div>
                 <p className="mut">
@@ -552,11 +559,13 @@ export function ProductDetailClient({
 
       <section className="sec">
         <div className="sh">
-          <h2 className="d">You may also like</h2>
+          <h2 className="type-section-title">You may also like</h2>
         </div>
         <div className="pgrid">
-          {related.map((item) => (
-            <ProductCard key={item.id} product={item} />
+          {related.map((item, idx) => (
+            <Reveal key={item.id} delay={Math.min(idx * 0.05, 0.35)}>
+              <ProductCard product={item} />
+            </Reveal>
           ))}
         </div>
       </section>

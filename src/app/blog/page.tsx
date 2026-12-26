@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { PageHeader } from "@/components/PageHeader";
 import { Reveal, SmartImage } from "@/components/MotionPrimitives";
 import { PageSeoSync } from "@/components/PageSeoSync";
 import { fetchBlogs } from "@/lib/store-service";
@@ -28,27 +29,18 @@ export default function BlogIndexPage() {
   return (
     <main>
       <PageSeoSync pageKey="blog" />
-      <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
-          JOURNAL &amp; TRAINING
-        </span>
-        <h1 className="d">Blog</h1>
-        <p>
-          Gear breakdowns, match prep, and stories from the Yozaimpex squad.
-        </p>
-      </header>
+      <PageHeader
+        kicker="JOURNAL & TRAINING"
+        title="Blog"
+        description="Gear breakdowns, match prep, and stories from the Yozaimpex squad."
+      />
 
       <div className="wrap">
         {loading ? (
           <div className="box">Loading stories...</div>
         ) : posts.length === 0 ? (
           <div className="box">
-            <h2 className="d" style={{ fontSize: 36 }}>
-              No stories published yet
-            </h2>
+            <h2 className="type-card-title">No stories published yet</h2>
             <p className="mut">
               Check back for gear guides, training tips, and stories from Yoza Impex.
             </p>
@@ -59,7 +51,7 @@ export default function BlogIndexPage() {
         ) : (
           <div className="tiles" style={{ padding: 0 }}>
             {posts.map((post, idx) => (
-              <Reveal key={post.id} delay={idx * 0.05}>
+              <Reveal key={post.id} delay={Math.min(idx * 0.05, 0.4)}>
                 <Link
                   href={`/blog/${encodeURIComponent(post.slug)}`}
                   className="tl"
@@ -75,7 +67,7 @@ export default function BlogIndexPage() {
                     {new Date(post.createdAt).toLocaleDateString()} ·{" "}
                     {post.authorName || "Yozaimpex"}
                   </span>
-                  <span className="d" style={{ fontSize: "clamp(32px,4vw,48px)" }}>
+                  <span className="type-section-title case-normal">
                     {post.title}
                   </span>
                   {post.excerpt ? (
