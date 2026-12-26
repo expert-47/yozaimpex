@@ -204,6 +204,21 @@ export interface PageSeoConfig {
   ogImage?: string;
 }
 
+export interface PromotionDoc {
+  id: string;
+  eyebrow: string;
+  title: string;
+  ctaLabel: string;
+  ctaHref: string;
+  endsAt: string;
+  isActive: boolean;
+  showOnHome: boolean;
+  sortOrder: number;
+  imageUrl?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface SiteContentDoc {
   siteName: string;
   tagline: string;

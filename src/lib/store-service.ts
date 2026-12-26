@@ -5,6 +5,7 @@ import type {
   OrderDoc,
   OrderStatus,
   OrderStatusEvent,
+  PromotionDoc,
   ReviewDoc,
   SavedAddress,
   SiteContentDoc,
@@ -209,6 +210,23 @@ function mapOrder(row: Record<string, unknown>): OrderDoc {
   };
 }
 
+function mapPromotion(row: Record<string, unknown>): PromotionDoc {
+  return {
+    id: String(row.id),
+    eyebrow: String(row.eyebrow || "LIMITED TIME"),
+    title: String(row.title || ""),
+    ctaLabel: String(row.cta_label || "Shop the sale"),
+    ctaHref: String(row.cta_href || "/shop"),
+    endsAt: String(row.ends_at || ""),
+    isActive: Boolean(row.is_active),
+    showOnHome: Boolean(row.show_on_home),
+    sortOrder: Number(row.sort_order) || 0,
+    imageUrl: row.image_url ? String(row.image_url) : undefined,
+    createdAt: String(row.created_at || ""),
+    updatedAt: String(row.updated_at || ""),
+  };
+}
+
 function mapBlog(row: Record<string, unknown>): BlogPostDoc {
   return {
     id: String(row.id),
@@ -230,7 +248,7 @@ function mapBlog(row: Record<string, unknown>): BlogPostDoc {
 // ---------- Storage Upload ----------
 export async function uploadMediaFile(
   file: File,
-  folder: "products" | "categories" | "blogs" | "seo"
+  folder: "products" | "categories" | "blogs" | "seo" | "promotions"
 ): Promise<string> {
   const supabase = createClient();
   const safeName = `${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
@@ -797,6 +815,110 @@ export async function removeBlogPost(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+// ---------- Home promotions ----------
+export async function fetchHomePromotions(): Promise<PromotionDoc[]> {
+  try {
+    const supabase = createClient();
+    const now = new Date().toISOString();
+    const { data, error } = await supabase
+      .from("promotions")
+      .select("*")
+      .eq("is_active", true)
+      .eq("show_on_home", true)
+      .gt("ends_at", now)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (error || !data) return [];
+    return data.map(mapPromotion);
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchAllPromotions(): Promise<PromotionDoc[]> {
+  try {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("promotions")
+      .select("*")
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: false });
+    if (error || !data) return [];
+    return data.map(mapPromotion);
+  } catch {
+    return [];
+  }
+}
+
+export async function savePromotion(
+  input: Omit<PromotionDoc, "id" | "createdAt" | "updatedAt">,
+  existingId?: string
+): Promise<string> {
+  const supabase = createClient();
+  const now = new Date().toISOString();
+  const payload = {
+    eyebrow: input.eyebrow.trim() || "LIMITED TIME",
+    title: input.title.trim(),
+    cta_label: input.ctaLabel.trim() || "Shop the sale",
+    cta_href: input.ctaHref.trim() || "/shop",
+    ends_at: input.endsAt,
+    is_active: input.isActive,
+    show_on_home: input.showOnHome,
+    sort_order: input.sortOrder,
+    image_url: input.imageUrl?.trim() || null,
+    updated_at: now,
+  };
+
+  if (existingId) {
+    const { error } = await supabase
+      .from("promotions")
+      .update(payload)
+      .eq("id", existingId);
+    if (error) throw new Error(error.message);
+    return existingId;
+  }
+
+  const { data, error } = await supabase
+    .from("promotions")
+    .insert(payload)
+    .select("id")
+    .single();
+  if (error || !data) {
+    throw new Error(error?.message || "Could not save promotion.");
+  }
+  return String(data.id);
+}
+
+export async function removePromotion(id: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase.from("promotions").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+async function seedDefaultPromotion(supabase: ReturnType<typeof createClient>): Promise<void> {
+  const { count, error: countErr } = await supabase
+    .from("promotions")
+    .select("id", { count: "exact", head: true });
+  if (countErr) return;
+  if (count && count > 0) return;
+
+  const endsAt = new Date(Date.now() + 7 * 864e5).toISOString();
+  const now = new Date().toISOString();
+  await supabase.from("promotions").insert({
+    eyebrow: "LIMITED TIME",
+    title: "Season sale\nup to 40% off",
+    cta_label: "Shop the sale",
+    cta_href: "/shop",
+    ends_at: endsAt,
+    is_active: true,
+    show_on_home: true,
+    sort_order: 0,
+    image_url: null,
+    created_at: now,
+    updated_at: now,
+  });
+}
+
 // ---------- Site Content & SEO ----------
 export async function fetchSiteContent(): Promise<SiteContentDoc> {
   try {
@@ -840,6 +962,7 @@ export async function saveSiteContent(content: SiteContentDoc): Promise<void> {
 export async function seedInitialCatalogAndContent(): Promise<{
   productsSeeded: number;
   categoriesSeeded: number;
+  promotionsSeeded: number;
 }> {
   const supabase = createClient();
   const now = new Date().toISOString();
@@ -891,8 +1014,14 @@ export async function seedInitialCatalogAndContent(): Promise<{
 
   await saveSiteContent(DEFAULT_SITE_CONTENT);
 
+  await seedDefaultPromotion(supabase);
+  const { count: promoCount } = await supabase
+    .from("promotions")
+    .select("id", { count: "exact", head: true });
+
   return {
     productsSeeded: products.length,
     categoriesSeeded: categories.length,
+    promotionsSeeded: promoCount ?? 0,
   };
 }

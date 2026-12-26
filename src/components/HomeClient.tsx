@@ -25,6 +25,7 @@ import {
   Reveal,
   SmartImage,
 } from "@/components/MotionPrimitives";
+import { HomePromotionCarousel } from "@/components/HomePromotionCarousel";
 import { PageSeoSync } from "@/components/PageSeoSync";
 import { ProductCard } from "@/components/ProductCard";
 import { useStore } from "@/context/StoreContext";
@@ -113,7 +114,7 @@ const SPOTLIGHT_COLORS = [
 let introPlayed = false;
 
 export function HomeClient() {
-  const { products, categories, siteContent } = useStore();
+  const { products, categories, siteContent, homePromotions } = useStore();
   const reduced = useReducedMotion();
   const [showIntro, setShowIntro] = useState(() => !introPlayed);
   const [introReady, setIntroReady] = useState(() => introPlayed);
@@ -193,31 +194,6 @@ export function HomeClient() {
 
   // Spotlight color swatch state
   const [spotlightColor, setSpotlightColor] = useState(0);
-
-  // Countdown timer (client-side to avoid hydration mismatch)
-  const [countdown, setCountdown] = useState({
-    days: "03",
-    hrs: "05",
-    min: "00",
-    sec: "00",
-  });
-
-  useEffect(() => {
-    const end = Date.now() + 3 * 864e5 + 5 * 36e5;
-    const pad = (n: number) => String(Math.floor(n)).padStart(2, "0");
-    const update = () => {
-      const d = Math.max(0, end - Date.now());
-      setCountdown({
-        days: pad(d / 864e5),
-        hrs: pad((d % 864e5) / 36e5),
-        min: pad((d % 36e5) / 6e4),
-        sec: pad((d % 6e4) / 1e3),
-      });
-    };
-    update();
-    const id = setInterval(update, 1000);
-    return () => clearInterval(id);
-  }, []);
 
   // Statement scroll progress
   const statementRef = useRef<HTMLElement>(null);
@@ -466,54 +442,11 @@ export function HomeClient() {
         </div>
       </section>
 
-      <Reveal>
-        <section className="deal" style={{ marginTop: 96 }}>
-          <div>
-            <span
-              style={{
-                fontWeight: 700,
-                letterSpacing: ".12em",
-                fontSize: 13,
-              }}
-            >
-              {siteContent.saleBannerEyebrow}
-            </span>
-            <h2 className="d" style={{ marginTop: 10 }}>
-              {siteContent.saleBannerTitle.split("\n").map((line, i) => (
-                <span key={i}>
-                  {i > 0 ? <br /> : null}
-                  {line}
-                </span>
-              ))}
-            </h2>
-            <MagneticLink
-              href="/shop"
-              className="btn"
-              style={{ marginTop: 28 }}
-            >
-              Shop the sale
-            </MagneticLink>
-          </div>
-          <div className="cdn" id="cd" aria-label="Sale countdown">
-            <div>
-              <b>{countdown.days}</b>
-              <span>DAYS</span>
-            </div>
-            <div>
-              <b>{countdown.hrs}</b>
-              <span>HRS</span>
-            </div>
-            <div>
-              <b>{countdown.min}</b>
-              <span>MIN</span>
-            </div>
-            <div>
-              <b>{countdown.sec}</b>
-              <span>SEC</span>
-            </div>
-          </div>
-        </section>
-      </Reveal>
+      {homePromotions.length > 0 ? (
+        <Reveal>
+          <HomePromotionCarousel promotions={homePromotions} />
+        </Reveal>
+      ) : null}
 
       <section className="st" id="st" ref={statementRef}>
         {statementWords.map((word, index) => (

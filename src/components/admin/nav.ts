@@ -5,6 +5,7 @@ export type AdminSection =
   | "reviews"
   | "categories"
   | "blogs"
+  | "promotions"
   | "seo";
 
 export const ADMIN_SECTIONS: Record<
@@ -53,6 +54,13 @@ export const ADMIN_SECTIONS: Record<
     subtitle:
       "Compose rich-text articles, cover images, and per-post SEO descriptions.",
   },
+  promotions: {
+    label: "Promotions",
+    href: "/admin/promotions",
+    heading: "Home Sale Promotions",
+    subtitle:
+      "Manage limited-time sale banners, countdowns, and carousel slides on the home page.",
+  },
   seo: {
     label: "Site & SEO",
     href: "/admin/seo",
@@ -69,6 +77,7 @@ export const ADMIN_SECTION_ORDER: AdminSection[] = [
   "reviews",
   "categories",
   "blogs",
+  "promotions",
   "seo",
 ];
 

@@ -671,6 +671,95 @@ label.l {
   color: #0E1116;
 }
 
+.deal.deal-carousel {
+  display: block;
+}
+
+.deal-carousel-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.deal-carousel-slide {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.deal-has-bg .deal-bg-image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.deal-has-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--heat) 92%, transparent),
+    color-mix(in srgb, var(--heat) 78%, #10131c)
+  );
+}
+
+.deal-carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.deal-carousel-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.deal-carousel-btn:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.deal-carousel-dots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.deal-carousel-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+}
+
+.deal-carousel-dot.on {
+  background: #d6ff3f;
+  transform: scale(1.15);
+}
+
 .cdn {
   display: flex;
   gap: 12px;

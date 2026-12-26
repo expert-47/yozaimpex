@@ -18,6 +18,7 @@ import {
   fetchAllOrders,
   fetchAllReviews,
   fetchAllUsers,
+  fetchAllPromotions,
   fetchBlogs,
   removeReview,
   seedInitialCatalogAndContent,
@@ -25,6 +26,7 @@ import {
 import type {
   BlogPostDoc,
   OrderDoc,
+  PromotionDoc,
   ReviewDoc,
   UserProfile,
 } from "@/types/store";
@@ -39,6 +41,7 @@ export interface AdminDataValue {
   orders: OrderDoc[];
   users: UserProfile[];
   blogs: BlogPostDoc[];
+  promotions: PromotionDoc[];
   reviews: ReviewDoc[];
   reviewsError: string;
   refreshing: boolean;
@@ -106,6 +109,14 @@ function TabIcon({ section }: { section: AdminSection }) {
           <path d="M8 9h8M8 13h8M8 17h5" />
         </svg>
       );
+    case "promotions":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 10v4M20 10v4" />
+          <path d="M4 12h16" />
+          <path d="M8 8v8M16 8v8" />
+        </svg>
+      );
     case "seo":
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -126,6 +137,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [orders, setOrders] = useState<OrderDoc[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [blogs, setBlogs] = useState<BlogPostDoc[]>([]);
+  const [promotions, setPromotions] = useState<PromotionDoc[]>([]);
   const [reviews, setReviews] = useState<ReviewDoc[]>([]);
   const [reviewsError, setReviewsError] = useState("");
   const [seeding, setSeeding] = useState(false);
@@ -135,10 +147,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
     setRefreshing(true);
     let reviewError = "";
     try {
-      const [allOrders, allUsers, allBlogs, allReviews] = await Promise.all([
+      const [allOrders, allUsers, allBlogs, allPromotions, allReviews] =
+        await Promise.all([
         fetchAllOrders().catch(() => [] as OrderDoc[]),
         fetchAllUsers().catch(() => [] as UserProfile[]),
         fetchBlogs(false).catch(() => [] as BlogPostDoc[]),
+        fetchAllPromotions().catch(() => [] as PromotionDoc[]),
         fetchAllReviews().catch((err) => {
           reviewError =
             err instanceof Error ? err.message : "Could not load reviews.";
@@ -148,6 +162,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       setOrders(allOrders);
       setUsers(allUsers);
       setBlogs(allBlogs);
+      setPromotions(allPromotions);
       setReviews(allReviews);
       setReviewsError(reviewError);
       await refreshStoreData();
@@ -172,7 +187,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       const res = await seedInitialCatalogAndContent();
       await loadAdminData();
       showToast(
-        `Seeded ${res.productsSeeded} products & ${res.categoriesSeeded} categories ✓`
+        `Seeded ${res.productsSeeded} products, ${res.categoriesSeeded} categories & ${res.promotionsSeeded} promotion(s) ✓`
       );
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Seed failed.");
@@ -208,6 +223,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     reviews: reviews.length,
     categories: categories.length,
     blogs: blogs.length,
+    promotions: promotions.length,
     seo: null,
   };
 
@@ -216,6 +232,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       orders,
       users,
       blogs,
+      promotions,
       reviews,
       reviewsError,
       refreshing,
@@ -228,6 +245,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       orders,
       users,
       blogs,
+      promotions,
       reviews,
       reviewsError,
       refreshing,
