@@ -14,7 +14,8 @@ import {
   slugify,
   uploadMediaFile,
 } from "@/lib/store-service";
-import type { CategoryDoc, StoreProduct } from "@/types/store";
+import { formatPrice } from "@/lib/money";
+import type { CategoryDoc, ProductSpec, StoreProduct } from "@/types/store";
 
 interface ProductFormValues {
   name: string;
@@ -25,10 +26,25 @@ interface ProductFormValues {
   hoverImageUrl: string;
   tag: string;
   description: string;
+  specsText: string;
   sizes: string[];
   galleryUrls: string[];
   stock: string;
   featured: boolean;
+}
+
+/** Parse "Label: Value" lines from the specs textarea into spec rows. */
+function parseSpecs(text: string): ProductSpec[] {
+  return text
+    .split("\n")
+    .map((line) => {
+      const idx = line.indexOf(":");
+      if (idx < 1) return null;
+      const label = line.slice(0, idx).trim();
+      const value = line.slice(idx + 1).trim();
+      return label && value ? { label, value } : null;
+    })
+    .filter((spec): spec is ProductSpec => Boolean(spec));
 }
 
 function getDefaults(categories: CategoryDoc[]): ProductFormValues {
@@ -41,6 +57,7 @@ function getDefaults(categories: CategoryDoc[]): ProductFormValues {
     hoverImageUrl: "",
     tag: "",
     description: "",
+    specsText: "",
     sizes: [],
     galleryUrls: [],
     stock: "25",
@@ -81,7 +98,7 @@ export function ProductsManager({
   const primary = useWatch({ control, name: "imageUrl" });
   const gallery = useWatch({ control, name: "galleryUrls" });
   const sizes = useWatch({ control, name: "sizes" });
-  const availableSizes = [...new Set(["One size", "XS", "S", "M", "L", "XL", "XXL", "XXXL", ...Array.from({ length: 18 }, (_, i) => String(i + 3)), ...sizeOptions, ...sizes])];
+  const availableSizes = [...new Set(["One size", "XS", "S", "M", "L", "XL", "XXL", "XXXL", ...Array.from({ length: 18 }, (_, i) => String(i + 3)), "Size 3", "Size 4", "Size 5", "Size 6", "Size 7", "Harrow", "SH", ...Array.from({ length: 7 }, (_, i) => `UK ${i + 5}`), ...sizeOptions, ...sizes])];
 
   function resetEditor(values = getDefaults(categories)) {
     setImagePending(false);
@@ -135,10 +152,12 @@ export function ProductsManager({
           imageIndex: editingImageIndex,
           tag: values.tag || undefined,
           description: values.description.trim(),
-          rating: existing?.rating ?? 4.9,
+          // Never seed a rating: star ratings come only from real reviews.
+          rating: existing?.rating ?? 0,
           reviewCount: existing?.reviewCount ?? 0,
           colors: existing?.colors ?? [],
           sizes: values.sizes,
+          specs: parseSpecs(values.specsText),
           stock: Number(values.stock) || 0,
           featured: values.featured,
         },
@@ -170,6 +189,7 @@ export function ProductsManager({
       hoverImageUrl: p.hoverImageUrl || "",
       tag: p.tag || "",
       description: p.description,
+      specsText: (p.specs ?? []).map((s) => `${s.label}: ${s.value}`).join("\n"),
       sizes: [...p.sizes],
       galleryUrls: [...(p.galleryUrls ?? [])],
       stock: String(p.stock ?? 25),
@@ -223,7 +243,7 @@ export function ProductsManager({
 
         <div className="two-fields">
           <div>
-            <FieldLabel htmlFor="p-price" label="Price ($)" required />
+            <FieldLabel htmlFor="p-price" label="Price (£ GBP)" required />
             <input
               className={`fi ${errors.price ? "fi-err" : ""}`}
               id="p-price"
@@ -231,13 +251,13 @@ export function ProductsManager({
               min="1"
               {...register("price", {
                 required: "Price is required.",
-                min: { value: 1, message: "Price must be at least $1." },
+                min: { value: 1, message: "Price must be at least £1." },
               })}
             />
             <FieldError message={errors.price?.message} />
           </div>
           <div>
-            <FieldLabel htmlFor="p-old" label="Compare-at price ($)" />
+            <FieldLabel htmlFor="p-old" label="Compare-at price (£)" />
             <input
               className="fi"
               id="p-old"
@@ -295,6 +315,18 @@ export function ProductsManager({
         />
         <FieldError message={errors.description?.message} />
 
+        <FieldLabel htmlFor="p-specs" label="Specification (optional)" />
+        <textarea
+          className="fi"
+          id="p-specs"
+          placeholder={"One per line: Label: Value\nWillow: Kashmir willow\nHandle: Rubber grip"}
+          {...register("specsText")}
+        />
+        <p className="adm-hint">
+          Shown as a specification table on the product page — e.g. willow type
+          and bat size for cricket bats. One Label: Value per line.
+        </p>
+
         <label
           className="l"
           style={{ display: "flex", gap: 8, alignItems: "center" }}
@@ -346,7 +378,7 @@ export function ProductsManager({
               <div>
                 <b>{p.name}</b>
                 <div className="mut" style={{ fontSize: 13 }}>
-                  {p.category} · ${p.price} · Stock {p.stock ?? 25}
+                  {p.category} · {formatPrice(p.price)} · Stock {p.stock ?? 25}
                 </div>
               </div>
             </div>

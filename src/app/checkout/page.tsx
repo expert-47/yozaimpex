@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { MagneticButton } from "@/components/MotionPrimitives";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
+import { formatPrice } from "@/lib/money";
 import { createOrder, updateUserProfileInfo } from "@/lib/store-service";
 
 interface CheckoutFormValues {
@@ -266,7 +267,7 @@ export default function CheckoutPage() {
                   <span>
                     {product.name} × {quantity}
                   </span>
-                  <b>${product.price * quantity}</b>
+                  <b>{formatPrice(product.price * quantity)}</b>
                 </div>
               ))
             ) : (
@@ -282,7 +283,7 @@ export default function CheckoutPage() {
               }}
             >
               <span>Delivery</span>
-              <b>{deliveryFee === 0 ? "Free" : `$${deliveryFee}`}</b>
+              <b>{deliveryFee === 0 ? "Free" : formatPrice(deliveryFee)}</b>
             </div>
             <div
               className="type-price"
@@ -293,8 +294,11 @@ export default function CheckoutPage() {
               }}
             >
               <b>Total</b>
-              <b>${grandTotal}</b>
+              <b>{formatPrice(grandTotal)}</b>
             </div>
+            <p className="mut" style={{ fontSize: 12, margin: "8px 0 0" }}>
+              Prices in GBP, including VAT where applicable.
+            </p>
           </aside>
         ) : null}
       </div>

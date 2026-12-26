@@ -5,6 +5,8 @@ import type { MouseEvent } from "react";
 import { SmartImage } from "@/components/MotionPrimitives";
 import { useStore } from "@/context/StoreContext";
 import { getGradientStyle, type Product } from "@/data/catalog";
+import { formatPrice } from "@/lib/money";
+import { productPath } from "@/lib/site-config";
 import type { StoreProduct } from "@/types/store";
 
 type CardProduct = Product | StoreProduct;
@@ -23,7 +25,7 @@ export function ProductCard({ product }: { product: CardProduct }) {
   };
 
   return (
-    <Link href={`/product/${product.id}`} className="pc">
+    <Link href={productPath(product)} className="pc">
       <div
         className="pi"
         style={{ background: getGradientStyle(product.imageIndex) }}
@@ -31,7 +33,7 @@ export function ProductCard({ product }: { product: CardProduct }) {
         <SmartImage
           src={customImageUrl}
           imageIndexOrId={product.imageIndex}
-          alt={product.name}
+          alt={`${product.name} (${product.category})`}
         />
         {customHoverUrl && <span className="a">
           <SmartImage src={customHoverUrl} imageIndexOrId={product.imageIndex} alt="" />
@@ -48,11 +50,11 @@ export function ProductCard({ product }: { product: CardProduct }) {
       </div>
       <b>{product.name}</b>
       <span className="mut">
-        {product.category} · ${product.price}
+        {product.category} · {formatPrice(product.price)}
         {product.oldPrice ? (
           <>
             {" "}
-            <s>${product.oldPrice}</s>
+            <s>{formatPrice(product.oldPrice)}</s>
           </>
         ) : null}
       </span>

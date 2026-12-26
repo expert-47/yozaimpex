@@ -5,6 +5,8 @@ import type { MouseEvent } from "react";
 import { SmartImage } from "@/components/MotionPrimitives";
 import { useStore } from "@/context/StoreContext";
 import { getGradientStyle } from "@/data/catalog";
+import { formatPrice } from "@/lib/money";
+import { productPath } from "@/lib/site-config";
 import type { StoreProduct } from "@/types/store";
 
 export function FeaturedDropCard({
@@ -27,7 +29,7 @@ export function FeaturedDropCard({
 
   return (
     <Link
-      href={`/product/${product.id}`}
+      href={productPath(product)}
       className={className ? `drop-card ${className}` : "drop-card"}
     >
       <div
@@ -37,7 +39,7 @@ export function FeaturedDropCard({
         <SmartImage
           src={product.imageUrl}
           imageIndexOrId={product.imageIndex}
-          alt={product.name}
+          alt={`${product.name} (${product.category})`}
           width={640}
         />
         {product.hoverImageUrl ? (
@@ -64,20 +66,21 @@ export function FeaturedDropCard({
       <div className="drop-card-body">
         <span className="drop-card-cat mut">{product.category}</span>
         <h3 className="drop-card-title">{product.name}</h3>
-        {showReviews ? (
+        {showReviews && product.reviewCount > 0 && product.rating > 0 ? (
           <p className="drop-card-meta">
             <span className="drop-card-stars" aria-hidden="true">
-              ★★★★★
+              {"★".repeat(Math.max(1, Math.min(5, Math.round(product.rating))))}
             </span>
             <span className="mut">
-              {product.rating.toFixed(1)} · {product.reviewCount} reviews
+              {product.rating.toFixed(1)} · {product.reviewCount}{" "}
+              {product.reviewCount === 1 ? "review" : "reviews"}
             </span>
           </p>
         ) : null}
         <p className="drop-card-price">
-          <span className="type-price">${product.price}</span>
+          <span className="type-price">{formatPrice(product.price)}</span>
           {product.oldPrice ? (
-            <s className="mut">${product.oldPrice}</s>
+            <s className="mut">{formatPrice(product.oldPrice)}</s>
           ) : null}
         </p>
       </div>

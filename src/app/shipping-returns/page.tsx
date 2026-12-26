@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
+import { buildMetadata } from "@/lib/page-metadata";
 
-export const metadata = {
-  title: "Shipping & returns — Yoza Impex",
-};
+export const metadata = buildMetadata({
+  title: "Shipping & Returns",
+  description:
+    "UK delivery times and costs, 14-day cancellation rights, 30-day returns promise, return postage terms and faulty-item rights at Yozaimpex.",
+  path: "/shipping-returns",
+});
 
 export default function ShippingReturnsPage() {
   return (
@@ -11,21 +15,90 @@ export default function ShippingReturnsPage() {
       <PageHeader
         kicker="CUSTOMER CARE"
         title="Shipping & returns"
-        description="Delivery information and what to do if you need to return an item or report an order issue."
+        description="Delivery information, your UK cancellation and returns rights, and what to do if something arrives damaged or incorrect."
       />
       <div className="prose">
-        <h2>Shipping charges</h2>
-        <p>Check your order summary for shipping charges and any free-shipping discount before placing your order.</p>
-        <h2>Delivery and tracking</h2>
-        <p>Delivery times can vary by destination, stock availability, and carrier. Make sure your delivery address is correct at checkout. Contact us with your order number if you need an update or if your order is marked delivered but has not arrived.</p>
+        <h2>Delivery charges and times</h2>
+        <p>
+          Standard UK delivery is £6, and it is free on orders over £75. Your
+          exact delivery charge is always confirmed at checkout before you
+          pay. Orders with stock available are dispatched within one working
+          day (Monday–Friday) and typically arrive within 2–5 working days.
+          You will receive a tracking link by email as soon as your order
+          ships. Please make sure your delivery address is correct at
+          checkout.
+        </p>
+        <h2>Prices and VAT</h2>
+        <p>
+          All prices are shown in pounds sterling (GBP), including VAT where
+          applicable. The total you see at checkout is the total you pay — no
+          extra taxes are added afterwards.
+        </p>
+        <h2>Your right to cancel (14 days)</h2>
+        <p>
+          If you are a consumer buying in the UK, you can cancel your order
+          within 14 days of receiving your goods under the Consumer Contracts
+          Regulations 2013. To cancel, contact us via our{" "}
+          <Link href="/contact">contact page</Link> with your order number
+          within that 14-day period. You must return the goods within 14 days
+          of telling us you wish to cancel, and we will refund you within 14
+          days of receiving the returned goods (or of receiving evidence you
+          have sent them back), using your original payment method where
+          possible. You are responsible for the direct cost of returning the
+          goods unless the item is faulty or not as described — see below.
+          Items must be returned undamaged and unused beyond trying them on;
+          we may reduce refunds for items diminished in value by handling
+          beyond what is necessary. Personalised or custom-made items (such
+          as printed team kits) are exempt from the right to cancel unless
+          faulty.
+        </p>
+        <h2>Our 30-day returns promise</h2>
+        <p>
+          On top of your statutory rights, you can return unused items in
+          their original packaging within 30 days of delivery for a refund or
+          exchange. Contact us first with your order number and wait for
+          return instructions before sending anything back. Return postage
+          for change-of-mind returns is paid by you — please keep proof of
+          postage, as we cannot refund items lost in transit to us. Once we
+          receive and check an eligible return, we will confirm the refund
+          details and use your original payment method where it supports
+          refunds. If you paid on delivery, contact us to arrange the refund.
+          For a different size or item, ask about availability before
+          returning your order.
+        </p>
+        <h2>Faulty, damaged or incorrect items</h2>
+        <p>
+          The Consumer Rights Act 2015 gives you the right to a repair,
+          replacement or refund for goods that are faulty, damaged or not as
+          described — including a short-term right to reject faulty goods
+          within 30 days. If your item arrives damaged, defective or not what
+          you ordered, contact us promptly with your order number, a
+          description of the issue and photos if available. We will cover the
+          return postage for faulty or incorrect items. Nothing in this
+          policy limits your statutory consumer rights.
+        </p>
         <h2>How to request a return</h2>
-        <p>Contact us within 30 days of delivery to request a return for an unused item in its original packaging. Include your order number and the item you want to return. Wait for return instructions before sending it back.</p>
-        <h2>Refunds and exchanges</h2>
-        <p>Once we receive and check an eligible return, we’ll confirm the refund details. When the original payment method supports refunds, we’ll use it. If you paid on delivery, contact us to arrange the refund. If you need a different size or item, ask us about availability before returning your order.</p>
-        <h2>Damaged or incorrect items</h2>
-        <p>If your item is damaged, defective, or not what you ordered, contact us promptly. Include your order number, a description of the issue, and photos if available. This policy does not limit your rights under applicable consumer law.</p>
+        <ol>
+          <li>
+            Contact us within 14 days (to cancel) or 30 days (to return) of
+            delivery with your order number and the item you want to return.
+          </li>
+          <li>Wait for our return instructions and address.</li>
+          <li>
+            Pack the item securely with its packaging where possible and keep
+            proof of postage.
+          </li>
+          <li>
+            We will confirm your refund or exchange once the return arrives
+            and has been checked.
+          </li>
+        </ol>
         <h2>Need help?</h2>
-        <p>Use our <Link href="/contact">contact page</Link> for delivery questions and return instructions.</p>
+        <p>
+          Use our <Link href="/contact">contact page</Link> for delivery
+          questions, return instructions or order issues — include your order
+          number so we can help quickly.
+        </p>
       </div>
     </main>
   );

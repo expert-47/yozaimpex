@@ -154,10 +154,11 @@ create table if not exists public.products (
   image_index int not null default 0,
   tag text,
   description text not null default '',
-  rating numeric not null default 4.9,
+  rating numeric not null default 0,
   review_count int not null default 0,
   colors jsonb not null default '[]'::jsonb,
   sizes jsonb not null default '[]'::jsonb,
+  specs jsonb not null default '[]'::jsonb,
   stock int not null default 25,
   featured boolean not null default true,
   created_at timestamptz not null default now(),
@@ -255,7 +256,7 @@ declare
   avg_rating numeric;
   total_reviews int;
 begin
-  select coalesce(round(avg(r.rating)::numeric, 1), 4.9), count(*)
+  select coalesce(round(avg(r.rating)::numeric, 1), 0), count(*)
   into avg_rating, total_reviews
   from public.reviews r
   where r.product_id = target_product_id;

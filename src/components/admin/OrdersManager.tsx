@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
+import { formatPrice } from "@/lib/money";
 import { updateOrderStatus } from "@/lib/store-service";
 import {
   ALL_ORDER_STATUSES,
@@ -162,7 +163,7 @@ export function OrdersManager({
                     {new Date(order.createdAt).toLocaleString()}
                   </span>
                   <h3 className="d" style={{ fontSize: 30, marginTop: 4 }}>
-                    {order.customerName} · ${order.total}
+                    {order.customerName} · {formatPrice(order.total)}
                   </h3>
                   <p className="mut" style={{ margin: "4px 0 0", fontSize: 14 }}>
                     {order.customerEmail} · {order.shippingAddress.address},{" "}
@@ -202,7 +203,7 @@ export function OrdersManager({
                     <span>
                       {item.name} × {item.quantity}
                     </span>
-                    <b>${item.price * item.quantity}</b>
+                    <b>{formatPrice(item.price * item.quantity)}</b>
                   </div>
                 ))}
               </div>

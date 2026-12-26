@@ -4,13 +4,14 @@ import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
 import { MagneticLink, Reveal, SmartImage } from "@/components/MotionPrimitives";
 import { useStore } from "@/context/StoreContext";
+import { formatPrice } from "@/lib/money";
 
 export default function CartPage() {
   const { lines, total, addItem, removeItem, siteContent } = useStore();
   const threshold = siteContent.freeShippingThreshold || 75;
   const flatFee = siteContent.flatShippingFee ?? 6;
   const freeRemaining = Math.max(0, threshold - total);
-  const deliveryCost = total && !freeRemaining ? "Free" : total ? `$${flatFee}` : "$0";
+  const deliveryCost = total && !freeRemaining ? "Free" : total ? formatPrice(flatFee) : formatPrice(0);
   const progressPercent = Math.min(100, (total / threshold) * 100);
 
   return (
@@ -35,7 +36,7 @@ export default function CartPage() {
                   <b>{product.name}</b>
                   <br />
                   <span className="mut">
-                    {product.category} · ${product.price}
+                    {product.category} · {formatPrice(product.price)}
                   </span>
                   <br />
                   <button
@@ -90,7 +91,7 @@ export default function CartPage() {
           <h2 className="type-card-title">Summary</h2>
           <p className="mut" style={{ margin: "12px 0 0" }}>
             {freeRemaining
-              ? `Add $${freeRemaining} more for free delivery`
+              ? `Add ${formatPrice(freeRemaining)} more for free delivery`
               : "You unlocked free delivery 🎉"}
           </p>
           <div className="prog">
@@ -98,7 +99,7 @@ export default function CartPage() {
           </div>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span>Subtotal</span>
-            <b>${total}</b>
+            <b>{formatPrice(total)}</b>
           </div>
           <div
             style={{
@@ -110,6 +111,9 @@ export default function CartPage() {
             <span>Delivery</span>
             <b>{deliveryCost}</b>
           </div>
+          <p className="mut" style={{ fontSize: 12, margin: "-12px 0 16px" }}>
+            Prices in GBP, including VAT where applicable.
+          </p>
           <MagneticLink
             href="/checkout"
             className="btn"

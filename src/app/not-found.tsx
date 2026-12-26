@@ -1,7 +1,8 @@
 import { MagneticLink } from "@/components/MotionPrimitives";
 
 export const metadata = {
-  title: "Page not found — Yozaimpex",
+  title: "Page not found",
+  robots: { index: false, follow: false },
 };
 
 export default function NotFound() {

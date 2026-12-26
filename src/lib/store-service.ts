@@ -1,4 +1,5 @@
 import { PRODUCTS, SPORTS_PANELS } from "@/data/catalog";
+import { GUIDE_POSTS } from "@/data/guides";
 import type {
   BlogPostDoc,
   CategoryDoc,
@@ -13,18 +14,22 @@ import type {
   UserProfile,
 } from "@/types/store";
 import {
+  mapBlog,
+  mapCategory,
+  mapOrder,
+  mapProduct,
+  mapProfile,
+  mapPromotion,
+  mapReview,
+} from "@/lib/mappers";
+import {
   hasReviewValidationErrors,
   validateReviewInput,
 } from "@/lib/review-utils";
+import { slugify } from "@/lib/text-utils";
 import { createClient } from "@/utils/supabase/client";
 
-export function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
+export { slugify };
 
 export const DEFAULT_SITE_CONTENT: SiteContentDoc = {
   siteName: "Yozaimpex",
@@ -32,49 +37,55 @@ export const DEFAULT_SITE_CONTENT: SiteContentDoc = {
   heroTitleLine1: "Play",
   heroTitleLine2: "Louder.",
   heroSubtitle:
-    "Performance sportswear and gear for players who never clock out. Free shipping over $75 and 30-day returns.",
+    "Performance sportswear and gear for players who never clock out. Free UK delivery over £75 and 30-day returns.",
   saleBannerEyebrow: "LIMITED TIME",
   saleBannerTitle: "Season sale\nup to 40% off",
   freeShippingThreshold: 75,
   flatShippingFee: 6,
   contactEmail: "hello@yozaimpex.com",
-  contactPhone: "+00 000 000 0000",
-  contactAddress: "123 Sample Street, Your City",
-  contactHours: "Mon–Sat, 9am–7pm",
+  // Intentionally blank until a real business number/address is entered in
+  // Admin > SEO & content. The storefront hides empty/placeholder contact
+  // details instead of publishing fake ones.
+  contactPhone: "",
+  contactAddress: "",
+  contactHours: "Mon\u2013Sat, 9am\u20137pm",
   seo: {
     home: {
-      title: "Yozaimpex — Play Louder",
+      title: "Cricket, Football, Running & Training Gear UK",
       description:
-        "Performance sportswear and gear for players who never clock out. Free shipping over $75 and 30-day returns.",
+        "Shop Yozaimpex cricket bats and kit, football gear, running essentials and gym training gear in the UK. Prices in GBP, free UK delivery over \u00a375.",
       keywords:
-        "sportswear, football boots, running shoes, cricket gear, yozaimpex",
+        "cricket bats UK, football kits, running gear, gym gloves, yozaimpex",
     },
     shop: {
-      title: "Shop — Yozaimpex",
+      title: "Shop All Sportswear & Cricket Gear UK",
       description:
-        "Football, running, cricket, training and basketball gear built to play louder.",
-      keywords: "shop sportswear, athletic gear, yozaimpex shop",
+        "All Yozaimpex cricket, football, running, training and basketball gear in one place. Filter by sport, size and price in GBP with free UK delivery over \u00a375.",
+      keywords: "shop sportswear UK, cricket gear, football gear, yozaimpex shop",
     },
     collections: {
-      title: "Collections — Yozaimpex",
+      title: "Sportswear Collections",
       description:
-        "Hand-picked sportswear edits for every game and every season.",
-      keywords: "sportswear collections, match day, summer run",
+        "Hand-picked Yozaimpex collections for every game and every season \u2014 match day football, summer running, cricket season and winter training.",
+      keywords: "sportswear collections, match day, summer run, cricket season",
     },
     blog: {
-      title: "Journal & Stories — Yozaimpex",
-      description: "Training tips, drop stories, and gear guides from Yozaimpex.",
-      keywords: "sports blog, training guide, yozaimpex journal",
+      title: "Journal: Cricket & Training Guides",
+      description:
+        "Cricket bat size guides, willow comparisons, knocking-in steps, gym glove advice and running layers \u2014 practical UK guides from Yozaimpex.",
+      keywords: "cricket guides, bat size chart, gym glove size guide, yozaimpex journal",
     },
     about: {
-      title: "About — Yozaimpex",
-      description: "Made by athletes, for athletes. Learn the Yozaimpex story.",
-      keywords: "about yozaimpex, sportswear brand",
+      title: "About Yozaimpex",
+      description:
+        "Made by athletes, for athletes. Learn the Yozaimpex story \u2014 sports gear tested on real pitches, tracks and courts, with fair GBP prices.",
+      keywords: "about yozaimpex, sportswear brand UK",
     },
     contact: {
-      title: "Contact — Yozaimpex",
-      description: "Questions about an order or product? Reach the Yozaimpex team.",
-      keywords: "contact yozaimpex, support",
+      title: "Contact Yozaimpex",
+      description:
+        "Questions about an order, a cricket bat size or a team kit quote? Contact the Yozaimpex team \u2014 we reply within one business day.",
+      keywords: "contact yozaimpex, support, team kit quote",
     },
   },
 };
@@ -94,6 +105,7 @@ export function fallbackProducts(): StoreProduct[] {
     reviewCount: p.reviewCount,
     colors: p.colors.map((c) => ({ ...c })),
     sizes: [...p.sizes],
+    specs: p.specs ? p.specs.map((sp) => ({ ...sp })) : [],
     stock: 25,
     featured: true,
   }));
@@ -110,139 +122,6 @@ export function fallbackCategories(): CategoryDoc[] {
     order: index + 1,
     active: true,
   }));
-}
-
-// ---------- Row Mappers (Postgres snake_case <-> TS camelCase) ----------
-function mapProfile(row: Record<string, unknown>): UserProfile {
-  return {
-    uid: String(row.id),
-    email: String(row.email || ""),
-    displayName: String(row.display_name || "Player"),
-    role: row.role === "admin" ? "admin" : "user",
-    authProvider: row.auth_provider === "google" ? "google" : "password",
-    photoURL: row.photo_url ? String(row.photo_url) : undefined,
-    disabled: Boolean(row.disabled),
-    savedAddress: (row.saved_address as SavedAddress | undefined) ?? undefined,
-    createdAt: String(row.created_at || ""),
-    updatedAt: String(row.updated_at || ""),
-  };
-}
-
-function mapCategory(row: Record<string, unknown>): CategoryDoc {
-  return {
-    id: String(row.id),
-    name: String(row.name),
-    slug: String(row.slug),
-    description: String(row.description || ""),
-    imageUrl: row.image_url ? String(row.image_url) : undefined,
-    imageIndex: Number(row.image_index || 0),
-    gradientIndex: Number(row.gradient_index || 0),
-    order: Number(row.sort_order || 1),
-    active: Boolean(row.active),
-    createdAt: row.created_at ? String(row.created_at) : undefined,
-    updatedAt: row.updated_at ? String(row.updated_at) : undefined,
-  };
-}
-
-function mapProduct(row: Record<string, unknown>): StoreProduct {
-  return {
-    id: String(row.id),
-    name: String(row.name),
-    slug: String(row.slug),
-    category: String(row.category),
-    price: Number(row.price),
-    oldPrice:
-      row.old_price !== null && row.old_price !== undefined
-        ? Number(row.old_price)
-        : undefined,
-    imageUrl: row.image_url ? String(row.image_url) : undefined,
-    hoverImageUrl: row.hover_image_url ? String(row.hover_image_url) : undefined,
-    galleryUrls: Array.isArray(row.gallery_urls)
-      ? (row.gallery_urls as string[])
-      : undefined,
-    imageIndex: Number(row.image_index || 0),
-    tag: row.tag ? String(row.tag) : undefined,
-    description: String(row.description || ""),
-    rating: Number(row.rating ?? 4.9),
-    reviewCount: Number(row.review_count ?? 0),
-    colors: Array.isArray(row.colors)
-      ? (row.colors as StoreProduct["colors"])
-      : [],
-    sizes: Array.isArray(row.sizes) ? (row.sizes as string[]) : [],
-    stock: Number(row.stock ?? 25),
-    featured: Boolean(row.featured ?? true),
-    createdAt: row.created_at ? String(row.created_at) : undefined,
-    updatedAt: row.updated_at ? String(row.updated_at) : undefined,
-  };
-}
-
-function mapReview(row: Record<string, unknown>): ReviewDoc {
-  return {
-    id: String(row.id),
-    productId: String(row.product_id),
-    uid: String(row.user_id),
-    userEmail: String(row.user_email),
-    userName: String(row.user_name),
-    rating: Number(row.rating),
-    comment: String(row.comment),
-    createdAt: String(row.created_at || ""),
-    updatedAt: String(row.updated_at || ""),
-  };
-}
-
-function mapOrder(row: Record<string, unknown>): OrderDoc {
-  return {
-    id: String(row.id),
-    orderNumber: String(row.order_number),
-    uid: row.user_id ? String(row.user_id) : null,
-    customerEmail: String(row.customer_email),
-    customerName: String(row.customer_name),
-    shippingAddress: row.shipping_address as SavedAddress,
-    paymentMethod: row.payment_method === "card" ? "card" : "cod",
-    items: (row.items as OrderDoc["items"]) || [],
-    subtotal: Number(row.subtotal),
-    deliveryFee: Number(row.delivery_fee),
-    total: Number(row.total),
-    status: row.status as OrderStatus,
-    statusHistory: (row.status_history as OrderStatusEvent[]) || [],
-    createdAt: String(row.created_at || ""),
-    updatedAt: String(row.updated_at || ""),
-  };
-}
-
-function mapPromotion(row: Record<string, unknown>): PromotionDoc {
-  return {
-    id: String(row.id),
-    eyebrow: String(row.eyebrow || "LIMITED TIME"),
-    title: String(row.title || ""),
-    ctaLabel: String(row.cta_label || "Shop the sale"),
-    ctaHref: String(row.cta_href || "/shop"),
-    endsAt: String(row.ends_at || ""),
-    isActive: Boolean(row.is_active),
-    showOnHome: Boolean(row.show_on_home),
-    sortOrder: Number(row.sort_order) || 0,
-    imageUrl: row.image_url ? String(row.image_url) : undefined,
-    createdAt: String(row.created_at || ""),
-    updatedAt: String(row.updated_at || ""),
-  };
-}
-
-function mapBlog(row: Record<string, unknown>): BlogPostDoc {
-  return {
-    id: String(row.id),
-    title: String(row.title),
-    slug: String(row.slug),
-    excerpt: String(row.excerpt || ""),
-    contentHtml: String(row.content_html || ""),
-    coverImageUrl: row.cover_image_url ? String(row.cover_image_url) : undefined,
-    authorName: String(row.author_name || "Yozaimpex Editorial"),
-    tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
-    published: Boolean(row.published),
-    seoTitle: row.seo_title ? String(row.seo_title) : undefined,
-    seoDescription: row.seo_description ? String(row.seo_description) : undefined,
-    createdAt: String(row.created_at || ""),
-    updatedAt: String(row.updated_at || ""),
-  };
 }
 
 // ---------- Storage Upload ----------
@@ -454,30 +333,38 @@ export async function saveProduct(
   const supabase = createClient();
   const id = existingId || crypto.randomUUID();
   const now = new Date().toISOString();
-  const { error } = await supabase.from("products").upsert(
-    {
-      id,
-      name: product.name,
-      slug: product.slug || slugify(product.name),
-      category: product.category,
-      price: product.price,
-      old_price: product.oldPrice ?? null,
-      image_url: product.imageUrl ?? null,
-      hover_image_url: product.hoverImageUrl ?? null,
-      gallery_urls: product.galleryUrls ?? [],
-      image_index: product.imageIndex,
-      tag: product.tag ?? null,
-      description: product.description,
-      rating: product.rating,
-      review_count: product.reviewCount,
-      colors: product.colors,
-      sizes: product.sizes,
-      stock: product.stock,
-      featured: product.featured,
-      updated_at: now,
-    },
-    { onConflict: "id" }
-  );
+  const row: Record<string, unknown> = {
+    id,
+    name: product.name,
+    slug: product.slug || slugify(product.name),
+    category: product.category,
+    price: product.price,
+    old_price: product.oldPrice ?? null,
+    image_url: product.imageUrl ?? null,
+    hover_image_url: product.hoverImageUrl ?? null,
+    gallery_urls: product.galleryUrls ?? [],
+    image_index: product.imageIndex,
+    tag: product.tag ?? null,
+    description: product.description,
+    rating: product.rating,
+    review_count: product.reviewCount,
+    colors: product.colors,
+    sizes: product.sizes,
+    specs: product.specs ?? [],
+    stock: product.stock,
+    featured: product.featured,
+    updated_at: now,
+  };
+  let { error } = await supabase.from("products").upsert(row, { onConflict: "id" });
+  if (error && /specs/i.test(error.message)) {
+    // Database not migrated yet (see supabase/seo-migration.sql): retry
+    // without the specs column so product saving never breaks.
+    const rowWithoutSpecs: Record<string, unknown> = { ...row };
+    delete rowWithoutSpecs.specs;
+    ({ error } = await supabase
+      .from("products")
+      .upsert(rowWithoutSpecs, { onConflict: "id" }));
+  }
   if (error) throw new Error(error.message);
   return id;
 }
@@ -767,11 +654,13 @@ export async function fetchBlogs(onlyPublished = false): Promise<BlogPostDoc[]> 
       q = q.eq("published", true);
     }
     const { data, error } = await q;
-    if (error || !data) return [];
-    return data.map(mapBlog);
+    if (!error && data && data.length > 0) return data.map(mapBlog);
   } catch {
-    return [];
+    // Fall through to the built-in guides below.
   }
+  // No database posts yet: serve the built-in editorial guides so the
+  // journal is never empty.
+  return GUIDE_POSTS.filter((post) => (onlyPublished ? post.published : true));
 }
 
 export async function fetchBlogBySlug(slug: string): Promise<BlogPostDoc | null> {
@@ -782,11 +671,11 @@ export async function fetchBlogBySlug(slug: string): Promise<BlogPostDoc | null>
       .select("*")
       .eq("slug", slug)
       .maybeSingle();
-    if (error || !data) return null;
-    return mapBlog(data);
+    if (!error && data) return mapBlog(data);
   } catch {
-    return null;
+    // Fall through to the built-in guides below.
   }
+  return GUIDE_POSTS.find((post) => post.slug === slug) ?? null;
 }
 
 export async function saveBlogPost(
@@ -1020,13 +909,24 @@ export async function seedInitialCatalogAndContent(): Promise<{
     review_count: p.reviewCount,
     colors: p.colors,
     sizes: p.sizes,
+    specs: p.specs ?? [],
     stock: p.stock,
     featured: p.featured,
     updated_at: now,
   }));
-  const { error: prodErr } = await supabase
+  let { error: prodErr } = await supabase
     .from("products")
     .upsert(prodRows, { onConflict: "id" });
+  if (prodErr && /specs/i.test(prodErr.message)) {
+    const rowsWithoutSpecs = prodRows.map((row) => {
+      const rest: Record<string, unknown> = { ...row };
+      delete rest.specs;
+      return rest;
+    });
+    ({ error: prodErr } = await supabase
+      .from("products")
+      .upsert(rowsWithoutSpecs, { onConflict: "id" }));
+  }
   if (prodErr) throw new Error(prodErr.message);
 
   await saveSiteContent(DEFAULT_SITE_CONTENT);

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
+import { formatPrice } from "@/lib/money";
 import { setUserDisabled, updateUserRole } from "@/lib/store-service";
 import {
   ORDER_STATUS_META,
@@ -343,11 +344,11 @@ export function UsersManager({
                           }}
                         >
                           <div>
-                            <b>{order.orderNumber}</b> · $
-                            {order.total} · {order.items.length} item
+                            <b>{order.orderNumber}</b> ·{" "}
+                            {formatPrice(order.total)} · {order.items.length} item
                             {order.items.length === 1 ? "" : "s"}
                             <div className="mut" style={{ fontSize: 12 }}>
-                              {new Date(order.createdAt).toLocaleString()}
+                              {new Date(order.createdAt).toLocaleString("en-GB")}
                             </div>
                           </div>
                           <span

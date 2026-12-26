@@ -24,11 +24,12 @@ import {
 } from "react";
 import { Reveal, SmartImage } from "@/components/MotionPrimitives";
 import { HomePromotionCarousel } from "@/components/HomePromotionCarousel";
-import { PageSeoSync } from "@/components/PageSeoSync";
 import { useStore } from "@/context/StoreContext";
 import { HomeProductSpotlight } from "@/components/HomeProductSpotlight";
 import { HomeReviewsSlider } from "@/components/HomeReviewsSlider";
 import { STATEMENT_TEXT, getGradientStyle } from "@/data/catalog";
+import { formatPrice } from "@/lib/money";
+import { categoryPath } from "@/lib/site-config";
 function StatementWord({
   word,
   index,
@@ -173,7 +174,6 @@ export function HomeClient() {
 
   return (
     <>
-      <PageSeoSync pageKey="home" />
       <AnimatePresence onExitComplete={() => setIntroReady(true)}>
         {showIntro && !reduced && <motion.div id="ld" aria-hidden="true" initial={false}
           exit={{ y: "-100%" }} transition={{ duration: 0.62, ease: [0.76, 0, 0.24, 1] }}>
@@ -210,7 +210,7 @@ export function HomeClient() {
             <circle cx="7" cy="18" r="1.6" />
             <circle cx="17" cy="18" r="1.6" />
           </svg>
-          <span>Free delivery over ${siteContent.freeShippingThreshold}</span>
+          <span>Free UK delivery over {formatPrice(siteContent.freeShippingThreshold)}</span>
         </HomeRevealItem>
         <HomeRevealItem index={1}>
           <svg
@@ -284,7 +284,7 @@ export function HomeClient() {
             {activeSports.map((panel, idx) => (
               <Link
                 key={panel.id}
-                href={`/shop?cat=${encodeURIComponent(panel.name)}`}
+                href={categoryPath(panel.name)}
                 className="pn"
                 style={{ background: getGradientStyle(panel.gradientIndex) }}
               >

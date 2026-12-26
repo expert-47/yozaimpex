@@ -1,38 +1,31 @@
-"use client";
-
-import { useForm } from "react-hook-form";
-import { FieldError, FieldLabel } from "@/components/FormPrimitives";
+import { ContactForm } from "@/components/ContactForm";
 import { PageHeader } from "@/components/PageHeader";
-import { MagneticButton } from "@/components/MotionPrimitives";
-import { PageSeoSync } from "@/components/PageSeoSync";
 import { SocialLinks } from "@/components/SocialIcons";
-import { useStore } from "@/context/StoreContext";
+import { generateSeoMetadata } from "@/lib/page-metadata";
+import { fetchSiteContentServer } from "@/lib/server-store";
+import {
+  hasRealAddress,
+  hasRealEmail,
+  hasRealPhone,
+} from "@/lib/site-config";
 
-interface ContactFormValues {
-  name: string;
-  email: string;
-  message: string;
+export async function generateMetadata() {
+  return generateSeoMetadata("contact", "/contact", {
+    title: "Contact Yozaimpex",
+    description:
+      "Questions about an order, a cricket bat size or a team kit quote? Contact the Yozaimpex team — we reply within one business day.",
+  });
 }
 
-export default function ContactPage() {
-  const { showToast, siteContent } = useStore();
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<ContactFormValues>({
-    defaultValues: { name: "", email: "", message: "" },
-  });
-
-  const onSubmit = () => {
-    showToast("Message sent ✓");
-    reset();
-  };
+export default async function ContactPage() {
+  const siteContent = await fetchSiteContentServer();
+  const showEmail = hasRealEmail(siteContent.contactEmail);
+  const showPhone = hasRealPhone(siteContent.contactPhone);
+  const showAddress = hasRealAddress(siteContent.contactAddress);
+  const showHours = Boolean(siteContent.contactHours?.trim());
 
   return (
     <main>
-      <PageSeoSync pageKey="contact" />
       <PageHeader
         kicker="SAY HELLO"
         title="Contact"
@@ -40,66 +33,40 @@ export default function ContactPage() {
       />
 
       <div className="wrap two">
-        <form className="box" onSubmit={handleSubmit(onSubmit)} noValidate>
-          <FieldLabel htmlFor="n" label="Name" required />
-          <input
-            className={`fi ${errors.name ? "fi-err" : ""}`}
-            id="n"
-            type="text"
-            {...register("name", { required: "Your name is required." })}
-          />
-          <FieldError message={errors.name?.message} />
-
-          <FieldLabel htmlFor="e" label="Email" required />
-          <input
-            className={`fi ${errors.email ? "fi-err" : ""}`}
-            id="e"
-            type="email"
-            {...register("email", {
-              required: "Email address is required.",
-              pattern: {
-                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                message: "Enter a valid email address.",
-              },
-            })}
-          />
-          <FieldError message={errors.email?.message} />
-
-          <FieldLabel htmlFor="m" label="Message" required />
-          <textarea
-            className={`fi ${errors.message ? "fi-err" : ""}`}
-            id="m"
-            {...register("message", {
-              required: "Please write a message.",
-              minLength: {
-                value: 10,
-                message: "Message should be at least 10 characters.",
-              },
-            })}
-          />
-          <FieldError message={errors.message?.message} />
-
-          <MagneticButton
-            type="submit"
-            className="btn"
-            disabled={isSubmitting}
-            style={{ border: 0, marginTop: 20 }}
-          >
-            Send message
-          </MagneticButton>
-        </form>
+        <ContactForm />
 
         <div>
           <h2 className="type-section-title case-normal">Find us</h2>
-          <p style={{ lineHeight: 1.9 }}>
-            {siteContent.contactEmail}
-            <br />
-            {siteContent.contactPhone}
-            <br />
-            {siteContent.contactAddress}
-            <br />
-            {siteContent.contactHours}
-          </p>
+          {showEmail || showPhone || showAddress || showHours ? (
+            <p style={{ lineHeight: 1.9 }}>
+              {showEmail ? (
+                <>
+                  <a href={`mailto:${siteContent.contactEmail}`}>
+                    {siteContent.contactEmail}
+                  </a>
+                  <br />
+                </>
+              ) : null}
+              {showPhone ? (
+                <>
+                  {siteContent.contactPhone}
+                  <br />
+                </>
+              ) : null}
+              {showAddress ? (
+                <>
+                  {siteContent.contactAddress}
+                  <br />
+                </>
+              ) : null}
+              {showHours ? siteContent.contactHours : null}
+            </p>
+          ) : (
+            <p className="mut" style={{ lineHeight: 1.8 }}>
+              Message us using the form and we will get back to you within one
+              business day.
+            </p>
+          )}
           <SocialLinks light />
           <div
             style={{
@@ -108,13 +75,19 @@ export default function ContactPage() {
               minHeight: 220,
               background: "linear-gradient(150deg,#2D4BFF,#0b1a73)",
               display: "flex",
-              alignItems: "center",
+              flexDirection: "column",
+              alignItems: "flex-start",
               justifyContent: "center",
+              gap: 10,
+              padding: 28,
               color: "#fff",
-              fontWeight: 600,
             }}
           >
-            Map placeholder
+            <strong style={{ fontSize: 20 }}>Yozaimpex Customer Care</strong>
+            <span style={{ opacity: 0.85 }}>
+              UK orders, kit sizing advice and team kit quotes — one business
+              day response.
+            </span>
           </div>
         </div>
       </div>
