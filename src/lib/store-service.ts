@@ -11,6 +11,10 @@ import type {
   StoreProduct,
   UserProfile,
 } from "@/types/store";
+import {
+  hasReviewValidationErrors,
+  validateReviewInput,
+} from "@/lib/review-utils";
 import { createClient } from "@/utils/supabase/client";
 
 export function slugify(input: string): string {
@@ -518,6 +522,16 @@ export async function removeCategory(id: string): Promise<void> {
 }
 
 // ---------- Reviews (1 per user per product) ----------
+export async function fetchAllReviews(): Promise<ReviewDoc[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapReview);
+}
+
 export async function fetchProductReviews(
   productId: string
 ): Promise<ReviewDoc[]> {
@@ -562,8 +576,21 @@ export async function submitSingleProductReview(input: {
   rating: number;
   comment: string;
 }): Promise<ReviewDoc> {
+  const validation = validateReviewInput({
+    rating: input.rating,
+    comment: input.comment,
+  });
+  if (hasReviewValidationErrors(validation)) {
+    throw new Error(
+      validation.rating || validation.comment || "Invalid review details."
+    );
+  }
+  if (!input.productId.trim() || !input.uid.trim()) {
+    throw new Error("A product and signed-in user are required.");
+  }
+
   const supabase = createClient();
-  const reviewId = `${input.productId}_${input.uid}`;
+  const reviewId = crypto.randomUUID();
   const existing = await fetchUserProductReview(input.productId, input.uid);
   if (existing) {
     throw new Error("You have already submitted a review for this product.");
@@ -577,7 +604,7 @@ export async function submitSingleProductReview(input: {
       user_id: input.uid,
       user_email: input.userEmail.trim().toLowerCase(),
       user_name: input.userName.trim() || input.userEmail.split("@")[0],
-      rating: Math.min(5, Math.max(1, Math.round(input.rating))),
+      rating: input.rating,
       comment: input.comment.trim(),
     })
     .select()
@@ -595,8 +622,15 @@ export async function submitSingleProductReview(input: {
 
 export async function removeReview(reviewId: string): Promise<void> {
   const supabase = createClient();
-  const { error } = await supabase.from("reviews").delete().eq("id", reviewId);
+  const { data, error } = await supabase
+    .from("reviews")
+    .delete()
+    .eq("id", reviewId)
+    .select("id");
   if (error) throw new Error(error.message);
+  if (!data?.length) {
+    throw new Error("Review not found or you do not have permission to delete it.");
+  }
 }
 
 // ---------- Orders ----------
