@@ -43,11 +43,8 @@ export const DEFAULT_SITE_CONTENT: SiteContentDoc = {
   freeShippingThreshold: 75,
   flatShippingFee: 6,
   contactEmail: "hello@yozaimpex.com",
-  // Intentionally blank until a real business number/address is entered in
-  // Admin > SEO & content. The storefront hides empty/placeholder contact
-  // details instead of publishing fake ones.
-  contactPhone: "",
-  contactAddress: "",
+  contactPhone: "07474 209954",
+  contactAddress: "167–169 Great Portland Street, 5th Floor, London, W1W 5PF",
   contactHours: "Mon\u2013Sat, 9am\u20137pm",
   seo: {
     home: {
