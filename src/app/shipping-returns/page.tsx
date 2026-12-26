@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeader } from "@/components/PageHeader";
 
 export const metadata = {
   title: "Shipping & returns — Yoza Impex",
@@ -7,11 +8,11 @@ export const metadata = {
 export default function ShippingReturnsPage() {
   return (
     <main>
-      <header className="ph">
-        <span className="mut" style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}>CUSTOMER CARE</span>
-        <h1 className="d">Shipping &amp; returns</h1>
-        <p>Delivery information and what to do if you need to return an item or report an order issue.</p>
-      </header>
+      <PageHeader
+        kicker="CUSTOMER CARE"
+        title="Shipping & returns"
+        description="Delivery information and what to do if you need to return an item or report an order issue."
+      />
       <div className="prose">
         <h2>Shipping charges</h2>
         <p>Check your order summary for shipping charges and any free-shipping discount before placing your order.</p>

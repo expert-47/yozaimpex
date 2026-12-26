@@ -11,9 +11,7 @@ export default function NotFound() {
         <h1 className="store-page-title">
           404
         </h1>
-        <p className="mut" style={{ fontSize: 20 }}>
-          Offside! This page does not exist.
-        </p>
+        <p className="mut page-lead">Offside! This page does not exist.</p>
         <MagneticLink href="/" className="btn">
           Back to home
         </MagneticLink>

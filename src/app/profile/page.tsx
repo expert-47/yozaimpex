@@ -9,6 +9,7 @@ import {
   type ChangeEvent,
 } from "react";
 import { useForm } from "react-hook-form";
+import { PageHeader } from "@/components/PageHeader";
 import { AvatarCropper } from "@/components/AvatarCropper";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
 import { MagneticButton, SmartImage } from "@/components/MotionPrimitives";
@@ -334,15 +335,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <main>
-        <header className="ph">
-          <span
-            className="mut"
-            style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-          >
-            ACCOUNT
-          </span>
-          <h1 className="d">Loading...</h1>
-        </header>
+        <PageHeader kicker="ACCOUNT" title="Loading..." />
       </main>
     );
   }
@@ -356,19 +349,11 @@ export default function ProfilePage() {
 
   return (
     <main className="acct">
-      <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
-          PLAYER ACCOUNT
-        </span>
-        <h1 className="d">My Account</h1>
-        <p>
-          Track your orders, manage delivery details, and keep your account
-          information up to date.
-        </p>
-      </header>
+      <PageHeader
+        kicker="PLAYER ACCOUNT"
+        title="My Account"
+        description="Track your orders, manage delivery details, and keep your account information up to date."
+      />
 
       <div className="wrap acct-wrap">
         <section className="acct-hero" aria-label="Account summary">

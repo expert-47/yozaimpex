@@ -1,10 +1,17 @@
 import type { StoreProduct } from "@/types/store";
 
+export const SHOP_PAGE_SIZE = 12;
+
 export function readShopFilters(params: Pick<URLSearchParams, "get" | "getAll">) {
   const price = (key: string) => {
     const value = params.get(key);
     return value && /^\d+(?:\.\d+)?$/.test(value) && Number.isFinite(Number(value)) ? Number(value) : null;
   };
+  const rawPage = Number(params.get("page"));
+  const page =
+    Number.isFinite(rawPage) && rawPage >= 1
+      ? Math.min(Math.floor(rawPage), 9999)
+      : 1;
   return {
     query: (params.get("q") ?? "").trim().slice(0, 120),
     category: params.get("cat") || "All",
@@ -15,6 +22,28 @@ export function readShopFilters(params: Pick<URLSearchParams, "get" | "getAll">)
     inStock: params.get("stock") === "1",
     onSale: params.get("sale") === "1",
     sort: params.get("sort") || "featured",
+    page,
+  };
+}
+
+export function paginateShopResults<T>(
+  items: readonly T[],
+  page: number,
+  pageSize = SHOP_PAGE_SIZE
+) {
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize) || 1);
+  const safePage = total === 0 ? 1 : Math.min(Math.max(1, page), totalPages);
+  const start = (safePage - 1) * pageSize;
+  const slice = items.slice(start, start + pageSize);
+  return {
+    items: slice,
+    page: safePage,
+    totalPages,
+    total,
+    pageSize,
+    rangeStart: total === 0 ? 0 : start + 1,
+    rangeEnd: total === 0 ? 0 : start + slice.length,
   };
 }
 

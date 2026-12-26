@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
+import { PageHeader } from "@/components/PageHeader";
 import { SmartImage } from "@/components/MotionPrimitives";
 import { PageSeoSync } from "@/components/PageSeoSync";
 import { COLLECTIONS } from "@/data/catalog";
@@ -14,16 +15,11 @@ export default function CollectionsPage() {
   return (
     <main>
       <PageSeoSync pageKey="collections" />
-      <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
-          CURATED EDITS
-        </span>
-        <h1 className="d">Collections</h1>
-        <p>Hand-picked edits for every game and every season.</p>
-      </header>
+      <PageHeader
+        kicker="CURATED EDITS"
+        title="Collections"
+        description="Hand-picked edits for every game and every season."
+      />
 
       <div className="tiles" id="cl">
         {COLLECTIONS.map((col, idx) => (

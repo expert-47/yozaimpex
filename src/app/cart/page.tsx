@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { MagneticLink, SmartImage } from "@/components/MotionPrimitives";
+import { PageHeader } from "@/components/PageHeader";
+import { MagneticLink, Reveal, SmartImage } from "@/components/MotionPrimitives";
 import { useStore } from "@/context/StoreContext";
 
 export default function CartPage() {
@@ -14,21 +15,14 @@ export default function CartPage() {
 
   return (
     <main>
-      <header className="ph">
-        <span
-          className="mut"
-          style={{ fontWeight: 600, letterSpacing: ".12em", fontSize: 13 }}
-        >
-          YOUR BAG
-        </span>
-        <h1 className="d">Cart</h1>
-      </header>
+      <PageHeader kicker="YOUR BAG" title="Cart" />
 
       <div className="wrap two cart-two">
         <div id="ln">
           {lines.length > 0 ? (
-            lines.map(({ product, quantity }) => (
-              <div key={product.id} className="line">
+            lines.map(({ product, quantity }, idx) => (
+              <Reveal key={product.id} delay={Math.min(idx * 0.05, 0.25)}>
+              <div className="line">
                 <div className="t">
                   <SmartImage
                     src={product.imageUrl}
@@ -78,21 +72,22 @@ export default function CartPage() {
                   </button>
                 </div>
               </div>
+              </Reveal>
             ))
           ) : (
-            <p className="mut">
-              Your cart is empty.{" "}
-              <Link href="/shop" style={{ textDecoration: "underline" }}>
-                Start shopping
-              </Link>
-            </p>
+            <div className="box">
+              <p className="mut" style={{ margin: 0 }}>
+                Your cart is empty.{" "}
+                <Link href="/shop" style={{ textDecoration: "underline" }}>
+                  Start shopping
+                </Link>
+              </p>
+            </div>
           )}
         </div>
 
         <aside className="box" id="sm">
-          <h2 className="d" style={{ fontSize: 40 }}>
-            Summary
-          </h2>
+          <h2 className="type-card-title">Summary</h2>
           <p className="mut" style={{ margin: "12px 0 0" }}>
             {freeRemaining
               ? `Add $${freeRemaining} more for free delivery`

@@ -550,6 +550,23 @@ export async function fetchAllReviews(): Promise<ReviewDoc[]> {
   return (data ?? []).map(mapReview);
 }
 
+export async function fetchHomeReviews(limit = 20): Promise<ReviewDoc[]> {
+  try {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("reviews")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error || !data) return [];
+    return data
+      .map(mapReview)
+      .filter((r) => r.comment.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchProductReviews(
   productId: string
 ): Promise<ReviewDoc[]> {

@@ -13,27 +13,22 @@ import {
 import Link from "next/link";
 import { CampaignHero } from "@/components/CampaignHero";
 import { BrandLogo } from "@/components/BrandLogo";
-import { HomeRail, HomeRevealItem } from "@/components/HomeRail";
+import { HomeBestSellers } from "@/components/HomeBestSellers";
+import { HomeFeaturedDrop } from "@/components/HomeFeaturedDrop";
+import { HomeRevealItem } from "@/components/HomeRail";
 import {
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import {
-  MagneticLink,
-  Reveal,
-  SmartImage,
-} from "@/components/MotionPrimitives";
+import { Reveal, SmartImage } from "@/components/MotionPrimitives";
 import { HomePromotionCarousel } from "@/components/HomePromotionCarousel";
 import { PageSeoSync } from "@/components/PageSeoSync";
-import { ProductCard } from "@/components/ProductCard";
 import { useStore } from "@/context/StoreContext";
-import {
-  STATEMENT_TEXT,
-  TESTIMONIALS,
-  getGradientStyle,
-} from "@/data/catalog";
+import { HomeProductSpotlight } from "@/components/HomeProductSpotlight";
+import { HomeReviewsSlider } from "@/components/HomeReviewsSlider";
+import { STATEMENT_TEXT, getGradientStyle } from "@/data/catalog";
 function StatementWord({
   word,
   index,
@@ -104,13 +99,6 @@ function StatCounter({
   );
 }
 
-const BEST_TABS = ["All", "Football", "Running", "Training", "Cricket"] as const;
-const SPOTLIGHT_COLORS = [
-  { name: "Blue", hex: "#2D4BFF" },
-  { name: "Black", hex: "#0E1116" },
-  { name: "Volt", hex: "#D6FF3F" },
-] as const;
-
 let introPlayed = false;
 
 export function HomeClient() {
@@ -172,29 +160,6 @@ export function HomeClient() {
     ["0px", `-${sportsTravel}px`]
   );
 
-  // Best sellers filter tabs
-  const [activeTab, setActiveTab] = useState<string>("All");
-  const [gridFading, setGridFading] = useState(false);
-  const filteredBest = useMemo(
-    () =>
-      products
-        .filter((p) => activeTab === "All" || p.category === activeTab)
-        .slice(0, 8),
-    [products, activeTab]
-  );
-
-  const switchTab = (tab: string) => {
-    if (tab === activeTab) return;
-    setGridFading(true);
-    setTimeout(() => {
-      setActiveTab(tab);
-      setGridFading(false);
-    }, 200);
-  };
-
-  // Spotlight color swatch state
-  const [spotlightColor, setSpotlightColor] = useState(0);
-
   // Statement scroll progress
   const statementRef = useRef<HTMLElement>(null);
   const statementWords = useMemo(() => STATEMENT_TEXT.split(" "), []);
@@ -202,15 +167,6 @@ export function HomeClient() {
     target: statementRef,
     offset: ["start 0.85", "end 0.7"],
   });
-
-  // Testimonials slider
-  const [reviewIndex, setReviewIndex] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => {
-      setReviewIndex((prev) => (prev + 1) % TESTIMONIALS.length);
-    }, 5500);
-    return () => clearInterval(id);
-  }, []);
 
   const dropProducts = products.slice(0, 8);
   const activeSports = categories.filter((c) => c.active);
@@ -348,99 +304,11 @@ export function HomeClient() {
         </div>
       </section>
 
-      <HomeRail id="drop" title="The drop" eyebrow="Featured gear"
-        action={<Link href="/shop">Shop all gear <span aria-hidden="true">↗</span></Link>}
-        items={dropProducts.map((product) => ({ key: product.id, content: <ProductCard product={product} /> }))} />
+      <HomeFeaturedDrop products={dropProducts} />
 
-      <section className="sec">
-        <Reveal className="sh">
-          <h2 className="d">Best sellers</h2>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {BEST_TABS.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                className={`ch ${activeTab === tab ? "on" : ""}`}
-                onClick={() => switchTab(tab)}
-              >
-                {tab}
-              </button>
-            ))}
-          </div>
-        </Reveal>
+      <HomeBestSellers products={products} />
 
-        <Reveal>
-          <div
-            className="pgrid"
-            id="bs"
-            style={{ opacity: gridFading ? 0 : 1 }}
-          >
-            {filteredBest.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </Reveal>
-
-        <div style={{ textAlign: "center", marginTop: 40 }}>
-          <MagneticLink href="/shop" className="btn ghost">
-            View all products
-          </MagneticLink>
-        </div>
-      </section>
-
-      <section className="sec">
-        <div className="sp">
-          <Reveal className="bi" id="spi">
-            <SmartImage imageIndexOrId={1} alt="AeroStride Runner" width={900} />
-          </Reveal>
-          <Reveal>
-            <span
-              className="mut"
-              style={{
-                fontWeight: 600,
-                letterSpacing: ".12em",
-                fontSize: 13,
-              }}
-            >
-              PRODUCT SPOTLIGHT
-            </span>
-            <h2
-              className="d"
-              style={{
-                fontSize: "clamp(48px,7vw,110px)",
-                margin: "12px 0 16px",
-              }}
-            >
-              AeroStride Runner
-            </h2>
-            <p
-              style={{ fontSize: 18, lineHeight: 1.7, maxWidth: 480 }}
-              className="mut"
-            >
-              Featherlight cushioning, a carbon-fibre plate and a knit upper that
-              moves with you. Built for the last kilometre.
-            </p>
-            <p style={{ fontSize: 30, fontWeight: 700, margin: "20px 0" }}>
-              $149
-            </p>
-            <div style={{ marginBottom: 24 }}>
-              {SPOTLIGHT_COLORS.map((color, idx) => (
-                <button
-                  key={color.name}
-                  type="button"
-                  aria-label={color.name}
-                  className={`sw ${spotlightColor === idx ? "on" : ""}`}
-                  style={{ background: color.hex }}
-                  onClick={() => setSpotlightColor(idx)}
-                />
-              ))}
-            </div>
-            <MagneticLink href="/product/2" className="btn">
-              View product
-            </MagneticLink>
-          </Reveal>
-        </div>
-      </section>
+      <HomeProductSpotlight />
 
       {homePromotions.length > 0 ? (
         <Reveal>
@@ -466,46 +334,12 @@ export function HomeClient() {
         <StatCounter end={49} decimal suffix="/10" label="Average rating" />
       </section>
 
-      <section className="sec">
+      <section className="sec player-reviews-sec" id="reviews">
         <Reveal className="sh">
           <h2 className="d">Loved by players</h2>
         </Reveal>
-        <Reveal className="tq">
-          <AnimatePresence mode="wait">
-            <motion.blockquote
-              key={reviewIndex}
-              initial={reduced ? { opacity: 1 } : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? { opacity: 1 } : { opacity: 0, y: -12 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {TESTIMONIALS[reviewIndex].quote}
-              <footer
-                style={{
-                  all: "unset",
-                  display: "block",
-                  fontSize: 16,
-                  marginTop: 20,
-                  fontWeight: 400,
-                }}
-                className="mut"
-              >
-                {TESTIMONIALS[reviewIndex].author}
-              </footer>
-            </motion.blockquote>
-          </AnimatePresence>
-
-          <div className="dots" id="dt">
-            {TESTIMONIALS.map((item, idx) => (
-              <button
-                key={item.author}
-                type="button"
-                className={reviewIndex === idx ? "on" : undefined}
-                aria-label={`Review ${idx + 1}`}
-                onClick={() => setReviewIndex(idx)}
-              />
-            ))}
-          </div>
+        <Reveal>
+          <HomeReviewsSlider />
         </Reveal>
       </section>
 
