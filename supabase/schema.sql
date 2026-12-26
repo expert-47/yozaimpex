@@ -191,7 +191,9 @@ create table if not exists public.reviews (
 );
 
 -- These idempotent alterations also upgrade installations that already have
--- the original reviews table from the first storefront release.
+-- the original reviews table from the first storefront release. The comment
+-- constraint is NOT VALID so legacy rows are not deleted or rewritten; it is
+-- still enforced for every new insert and update.
 do $$
 begin
   if not exists (
@@ -210,7 +212,8 @@ begin
   ) then
     alter table public.reviews
       add constraint reviews_comment_not_blank
-      check (char_length(btrim(comment)) > 0 and char_length(comment) <= 2000);
+      check (char_length(btrim(comment)) > 0 and char_length(comment) <= 2000)
+      not valid;
   end if;
 end;
 $$;
