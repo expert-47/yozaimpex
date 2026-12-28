@@ -95,3 +95,75 @@ export function blogFallbackImage(post: BlogSummary, featured = false): string {
   if (category === "Hockey") return "/hero-hockey.jpg";
   return "/hero-team-balls.jpg";
 }
+
+export interface BlogHeading {
+  id: string;
+  text: string;
+  level: 2 | 3;
+}
+
+const HTML_ENTITIES: Record<string, string> = {
+  amp: "&", apos: "'", gt: ">", lt: "<", nbsp: " ", quot: '"',
+};
+
+function decodeHeadingEntities(value: string): string {
+  return value.replace(/&(#x[\da-f]+|#\d+|amp|apos|gt|lt|nbsp|quot);/gi, (entity, key: string) => {
+    if (key[0] !== "#") return HTML_ENTITIES[key.toLowerCase()] || entity;
+    const hex = key[1]?.toLowerCase() === "x";
+    const point = Number.parseInt(key.slice(hex ? 2 : 1), hex ? 16 : 10);
+    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : entity;
+  });
+}
+
+function headingText(value: string): string {
+  return decodeHeadingEntities(value.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+}
+
+function headingId(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "section";
+}
+
+function escapeHeadingId(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/** Add stable heading anchors and a scroll container for wide tables without changing article copy. */
+export function prepareBlogArticle(contentHtml: string): { html: string; headings: BlogHeading[] } {
+  const headings: BlogHeading[] = [];
+  const used = new Set<string>(["top", "article-related-title", "article-toc-mobile"]);
+  const headingPattern = /<h([23])\b((?:"[^"]*"|'[^']*'|[^'">])*)>([\s\S]*?)<\/h\1\s*>/gi;
+  const idPattern = /\bid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i;
+  const html = (contentHtml || "").replace(headingPattern, (match, level: string, attributes: string, inner: string) => {
+    const text = headingText(inner);
+    if (!text) return match;
+    const existing = attributes.match(idPattern);
+    const originalId = existing?.[1] ?? existing?.[2] ?? existing?.[3];
+    const base = originalId || headingId(text);
+    let id = base;
+    let suffix = 2;
+    while (used.has(id)) id = `${base}-${suffix++}`;
+    used.add(id);
+    headings.push({ id, text, level: Number(level) as 2 | 3 });
+    if (originalId === id) return match;
+    return match.replace(/^<h[23]\b(?:"[^"]*"|'[^']*'|[^'">])*>/i, (opening) => {
+      const replacement = `id="${escapeHeadingId(id)}"`;
+      if (originalId) return opening.replace(idPattern, replacement);
+      return opening.replace(/>$/, ` ${replacement}>`);
+    });
+  }).replace(/<table\b((?:"[^"]*"|'[^']*'|[^'">])*)>[\s\S]*?<\/table\s*>/gi, (table) => (
+    `<div data-blog-table role="region" aria-label="Scrollable table" tabindex="0"><span data-blog-table-hint>Swipe to see the full table →</span>${table}</div>`
+  ));
+  return { html, headings };
+}
+
+export function relatedBlogPosts<T extends BlogSummary & Pick<BlogPostDoc, "id" | "slug" | "published">>(
+  posts: T[], current: Pick<BlogPostDoc, "id" | "slug" | "title" | "tags">, limit = 3,
+): T[] {
+  const candidates = posts.filter((post) => post.slug && post.slug !== current.slug && post.id !== current.id && post.published !== false);
+  const category = blogCategory(current);
+  return [
+    ...candidates.filter((post) => blogCategory(post) === category),
+    ...candidates.filter((post) => blogCategory(post) !== category),
+  ].slice(0, Math.max(0, limit));
+}
