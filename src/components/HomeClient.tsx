@@ -16,6 +16,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { HomeBestSellers } from "@/components/HomeBestSellers";
 import { HomeFeaturedDrop } from "@/components/HomeFeaturedDrop";
 import { HomeRevealItem } from "@/components/HomeRail";
+import { ProductRail } from "@/components/ProductRail";
 import {
   useEffect,
   useMemo,
@@ -256,6 +257,8 @@ export function HomeClient() {
           <span>24/7 support</span>
         </HomeRevealItem>
       </section>
+
+      <ProductRail />
 
       <section className={`hs${sportsTravel > 0 ? " hs-scrollable" : ""}`} id="sports" aria-labelledby="sports-title" ref={sportsRef}>
         <div className="hs-s">
