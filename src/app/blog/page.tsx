@@ -1,7 +1,5 @@
-import Link from "next/link";
+import { BlogIndex } from "@/components/BlogIndex";
 import { JsonLd } from "@/components/JsonLd";
-import { PageHeader } from "@/components/PageHeader";
-import { Reveal, SmartImage } from "@/components/MotionPrimitives";
 import { generateSeoMetadata } from "@/lib/page-metadata";
 import { fetchBlogsServer } from "@/lib/server-store";
 import { buildBreadcrumb, buildGraph } from "@/lib/structured-data";
@@ -18,68 +16,8 @@ export default async function BlogIndexPage() {
   const posts = await fetchBlogsServer(true);
 
   return (
-    <main>
-      <PageHeader
-        kicker="JOURNAL & TRAINING"
-        title="Blog"
-        description="Gear breakdowns, match prep, and stories from the Yozaimpex squad."
-      />
-
-      <div className="wrap">
-        {posts.length === 0 ? (
-          <div className="box">
-            <h2 className="type-card-title">No stories published yet</h2>
-            <p className="mut">
-              Check back for gear guides, training tips, and stories from Yozaimpex.
-            </p>
-            <Link href="/shop" className="btn">
-              Browse the shop
-            </Link>
-          </div>
-        ) : (
-          <div className="tiles" style={{ padding: 0 }}>
-            {posts.map((post, idx) => (
-              <Reveal key={post.id} delay={Math.min(idx * 0.05, 0.4)}>
-                <Link
-                  href={`/blog/${encodeURIComponent(post.slug)}`}
-                  className="tl"
-                  style={{ display: "flex" }}
-                >
-                  <SmartImage
-                    src={post.coverImageUrl}
-                    imageIndexOrId={idx + 1}
-                    alt={post.title}
-                    width={900}
-                  />
-                  <span style={{ fontSize: 13, opacity: 0.85 }}>
-                    {post.createdAt
-                      ? new Date(post.createdAt).toLocaleDateString("en-GB")
-                      : ""}{" "}
-                    · {post.authorName || "Yozaimpex"}
-                  </span>
-                  <span className="type-section-title case-normal">
-                    {post.title}
-                  </span>
-                  {post.excerpt ? (
-                    <p
-                      style={{
-                        margin: "8px 0 0",
-                        fontSize: 14,
-                        opacity: 0.9,
-                        lineHeight: 1.5,
-                      }}
-                    >
-                      {post.excerpt}
-                    </p>
-                  ) : null}
-                  <b style={{ color: "#D6FF3F", marginTop: 10 }}>Read article →</b>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-        )}
-      </div>
-
+    <>
+      <BlogIndex posts={posts} />
       <JsonLd
         data={buildGraph([
           buildBreadcrumb([
@@ -88,6 +26,6 @@ export default async function BlogIndexPage() {
           ]),
         ])}
       />
-    </main>
+    </>
   );
 }
