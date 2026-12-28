@@ -291,20 +291,32 @@ export async function getGoogleAvatarUrl(): Promise<string | null> {
 
 // ---------- Products ----------
 export async function fetchProducts(): Promise<StoreProduct[]> {
-  try {
-    const supabase = createClient();
-    const { data, error } = await supabase.from("products").select("*");
-    if (error || !data || data.length === 0) return fallbackProducts();
-    const list = data.map(mapProduct);
-    return list.sort((a, b) => {
-      const na = Number(a.id);
-      const nb = Number(b.id);
-      if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
-      return (b.createdAt || "").localeCompare(a.createdAt || "");
-    });
-  } catch {
+  // Keep local previews usable without Supabase credentials. A configured
+  // catalogue must distinguish a real empty result from a request failure.
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  ) {
     return fallbackProducts();
   }
+
+  const supabase = createClient();
+  const { data, error } = await supabase.from("products").select("*");
+  if (error) {
+    if (process.env.NODE_ENV !== "production") {
+      console.warn("[store] Product catalogue request failed", error);
+    }
+    throw new Error("Product catalogue request failed");
+  }
+  if (!data) return [];
+
+  const list = data.map(mapProduct);
+  return list.sort((a, b) => {
+    const na = Number(a.id);
+    const nb = Number(b.id);
+    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+    return (b.createdAt || "").localeCompare(a.createdAt || "");
+  });
 }
 
 export async function fetchProductById(id: string): Promise<StoreProduct | null> {

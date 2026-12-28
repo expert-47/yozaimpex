@@ -40,6 +40,8 @@ interface StoreContextValue {
   siteContent: SiteContentDoc;
   homePromotions: PromotionDoc[];
   refreshStoreData: () => Promise<void>;
+  catalogLoading: boolean;
+  catalogError: boolean;
   lines: CartLine[];
   count: number;
   total: number;
@@ -125,22 +127,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [categories, setCategories] = useState<CategoryDoc[]>(() => fallbackCategories());
   const [siteContent, setSiteContent] = useState<SiteContentDoc>(DEFAULT_SITE_CONTENT);
   const [homePromotions, setHomePromotions] = useState<PromotionDoc[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string>("");
   const [toastOpen, setToastOpen] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const refreshStoreData = useCallback(async () => {
-    const [prods, cats, content, promotions] = await Promise.all([
-      fetchProducts(),
-      fetchCategories(),
-      fetchSiteContent(),
-      fetchHomePromotions(),
-    ]);
-    setProducts(prods);
-    setCategories(cats);
-    setSiteContent(content);
-    setHomePromotions(promotions);
+    setCatalogLoading(true);
+    setCatalogError(false);
+    try {
+      const [prods, cats, content, promotions] = await Promise.all([
+        fetchProducts(),
+        fetchCategories(),
+        fetchSiteContent(),
+        fetchHomePromotions(),
+      ]);
+      setProducts(prods);
+      setCategories(cats);
+      setSiteContent(content);
+      setHomePromotions(promotions);
+    } catch (error) {
+      setCatalogError(true);
+      if (process.env.NODE_ENV !== "production") {
+        console.error("[store] Could not refresh the catalogue", error);
+      }
+    } finally {
+      setCatalogLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -150,13 +165,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       fetchCategories(),
       fetchSiteContent(),
       fetchHomePromotions(),
-    ]).then(([prods, cats, content, promotions]) => {
-      if (!active) return;
-      setProducts(prods);
-      setCategories(cats);
-      setSiteContent(content);
-      setHomePromotions(promotions);
-    });
+    ])
+      .then(([prods, cats, content, promotions]) => {
+        if (!active) return;
+        setProducts(prods);
+        setCategories(cats);
+        setSiteContent(content);
+        setHomePromotions(promotions);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setCatalogError(true);
+        if (process.env.NODE_ENV !== "production") {
+          console.error("[store] Could not load the catalogue", error);
+        }
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
+      });
     return () => {
       active = false;
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -220,6 +246,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       siteContent,
       homePromotions,
       refreshStoreData,
+      catalogLoading,
+      catalogError,
       lines,
       count,
       total,
@@ -234,6 +262,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       siteContent,
       homePromotions,
       refreshStoreData,
+      catalogLoading,
+      catalogError,
       lines,
       count,
       total,

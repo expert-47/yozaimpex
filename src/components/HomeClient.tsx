@@ -169,7 +169,7 @@ export function HomeClient() {
     offset: ["start 0.85", "end 0.7"],
   });
 
-  const dropProducts = products.slice(0, 8);
+  const dropProducts = products;
   const activeSports = categories.filter((c) => c.active);
 
   return (
