@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type PointerEvent,
   type TouchEvent,
 } from "react";
 import { DropProductImage } from "@/components/DropProductImage";
@@ -24,6 +25,7 @@ import {
   getFeaturedProducts,
   getProductImageUrls,
 } from "@/lib/drop-products";
+import { gsap } from "@/lib/gsap";
 import { formatPrice } from "@/lib/money";
 import { categoryPath, productPath } from "@/lib/site-config";
 import type { StoreProduct } from "@/types/store";
@@ -79,6 +81,7 @@ export function HomeFeaturedDrop({ products }: { products: StoreProduct[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [quickViewProductId, setQuickViewProductId] = useState<string | null>(null);
   const selectorRef = useRef<HTMLDivElement>(null);
+  const mediaTiltRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const selectedIndex = featured.findIndex((item) => item.id === selectedId);
   const index = selectedIndex >= 0 ? selectedIndex : 0;
@@ -94,7 +97,7 @@ export function HomeFeaturedDrop({ products }: { products: StoreProduct[] }) {
       left: Math.max(0, left),
       behavior: reduced ? "auto" : "smooth",
     });
-  }, [index, reduced]);
+  }, [index, reduced, product]);
 
   const go = useCallback((delta: number) => {
     if (featured.length <= 1) return;
@@ -151,6 +154,36 @@ export function HomeFeaturedDrop({ products }: { products: StoreProduct[] }) {
     }
   };
 
+  const handleMediaPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (reduced || event.pointerType !== "mouse" || !mediaTiltRef.current) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+    gsap.to(mediaTiltRef.current, {
+      rotateX: y * -5,
+      rotateY: x * 7,
+      x: x * 8,
+      y: y * 6,
+      transformPerspective: 1000,
+      duration: 0.55,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  };
+
+  const resetMediaTilt = () => {
+    if (!mediaTiltRef.current) return;
+    gsap.to(mediaTiltRef.current, {
+      rotateX: 0,
+      rotateY: 0,
+      x: 0,
+      y: 0,
+      duration: reduced ? 0 : 0.65,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  };
+
   return (
     <section id="drop" className={styles.section} aria-labelledby="drop-title" aria-busy={catalogLoading}>
       <DropHeading count={featured.length} loading={catalogLoading} />
@@ -202,19 +235,28 @@ export function HomeFeaturedDrop({ products }: { products: StoreProduct[] }) {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={reduced ? undefined : { opacity: 0, scale: 1.005 }}
                 transition={{ duration: reduced ? 0 : 0.28, ease }}
+                onPointerMove={handleMediaPointerMove}
+                onPointerLeave={resetMediaTilt}
               >
+                <div ref={mediaTiltRef} className={styles.mediaTilt}>
+                  <span className={styles.ghostIndex} aria-hidden="true">{pad(index + 1)}</span>
+                  <DropProductImage
+                    key={`${product.id}-${getProductImageUrls(product).join("|")}`}
+                    sources={getProductImageUrls(product)}
+                    alt={`${product.name} — ${product.category}`}
+                    className={styles.mainImage}
+                    sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1100px) 55vw, 48vw"
+                    priority
+                  />
+                  <div className={styles.floatingMeta}>
+                    <span>{product.category}</span>
+                    <b>{formatPrice(product.price)}</b>
+                  </div>
+                </div>
                 <div className={styles.mediaTopline}>
                   <span>SELECTED / {pad(index + 1)}</span>
                   {product.tag ? <b>{product.tag}</b> : null}
                 </div>
-                <DropProductImage
-                  key={`${product.id}-${getProductImageUrls(product).join("|")}`}
-                  sources={getProductImageUrls(product)}
-                  alt={`${product.name} — ${product.category}`}
-                  className={styles.mainImage}
-                  sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1100px) 55vw, 48vw"
-                  priority
-                />
                 <div className={styles.mediaBaseline} aria-hidden="true">
                   <span>YOZAIMPEX</span><span>PERFORMANCE / 01</span>
                 </div>

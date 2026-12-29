@@ -271,9 +271,10 @@
 
 .media {
   grid-area: media;
+  perspective: 1100px;
   position: relative;
   min-width: 0;
-  height: clamp(450px, 45vw, 650px);
+  height: clamp(520px, 48vw, 690px);
   overflow: hidden;
   isolation: isolate;
   border: 1px solid rgb(255 255 255 / 70%);
@@ -308,8 +309,63 @@
   background: rgb(45 75 255 / 6%);
 }
 
+.mediaTilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.ghostIndex {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(45 75 255 / 16%);
+  font-family: var(--font-barlow), Impact, sans-serif;
+  font-size: clamp(180px, 28vw, 390px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.08em;
+  pointer-events: none;
+  user-select: none;
+}
+
+.floatingMeta {
+  position: absolute;
+  z-index: 3;
+  right: clamp(18px, 2.4vw, 32px);
+  bottom: 70px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid rgb(255 255 255 / 72%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 72%);
+  box-shadow: 0 12px 32px rgb(14 17 22 / 10%);
+  backdrop-filter: blur(12px);
+  transform: translateZ(36px);
+  pointer-events: none;
+}
+
+.floatingMeta span {
+  color: var(--mut);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.floatingMeta b {
+  font-size: 13px;
+}
+
 .mainImage,
 .modalImage {
+  z-index: 1;
   object-fit: contain;
   padding: clamp(64px, 6vw, 92px) clamp(28px, 4vw, 64px);
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);

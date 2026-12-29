@@ -10,12 +10,15 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import Link from "next/link";
 import { CampaignHero } from "@/components/CampaignHero";
+import { HomeCategoryJourney } from "@/components/HomeCategoryJourney";
 import { BrandLogo } from "@/components/BrandLogo";
 import { HomeBestSellers } from "@/components/HomeBestSellers";
 import { HomeFeaturedDrop } from "@/components/HomeFeaturedDrop";
 import { HomeRevealItem } from "@/components/HomeRail";
+import { useGSAP } from "@gsap/react";
+import { gsap } from "@/lib/gsap";
+import styles from "@/components/HomeClient.module.css";
 import {
   useEffect,
   useMemo,
@@ -27,9 +30,8 @@ import { HomePromotionCarousel } from "@/components/HomePromotionCarousel";
 import { useStore } from "@/context/StoreContext";
 import { HomeProductSpotlight } from "@/components/HomeProductSpotlight";
 import { HomeReviewsSlider } from "@/components/HomeReviewsSlider";
-import { STATEMENT_TEXT, getGradientStyle } from "@/data/catalog";
+import { STATEMENT_TEXT } from "@/data/catalog";
 import { formatPrice } from "@/lib/money";
-import { categoryPath } from "@/lib/site-config";
 function StatementWord({
   word,
   index,
@@ -129,39 +131,7 @@ export function HomeClient() {
     return () => { counter.stop(); clearTimeout(hold); };
   }, [reduced]);
 
-  const { scrollY } = useScroll();
-  const marqueeX = useTransform(scrollY, (v) => -((v * 0.5) % 1200));
-
-  // Horizontal sports section
-  const sportsRef = useRef<HTMLElement>(null);
-  const sportsTrackRef = useRef<HTMLDivElement>(null);
-  const [sportsTravel, setSportsTravel] = useState(0);
-  const { scrollYProgress: sportsProgress } = useScroll({
-    target: sportsRef,
-    offset: ["start start", "end end"],
-  });
-
-  useEffect(() => {
-    const measure = () => {
-      if (!sportsTrackRef.current) return;
-      const travel = Math.max(
-        0,
-        sportsTrackRef.current.scrollWidth - sportsTrackRef.current.clientWidth
-      );
-      setSportsTravel(travel);
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [categories]);
-
-  const sportsX = useTransform(
-    sportsProgress,
-    [0, 1],
-    ["0px", `-${sportsTravel}px`]
-  );
-
-  // Statement scroll progress
+  const homeRef = useRef<HTMLDivElement>(null);
   const statementRef = useRef<HTMLElement>(null);
   const statementWords = useMemo(() => STATEMENT_TEXT.split(" "), []);
   const { scrollYProgress: statementProgress } = useScroll({
@@ -169,11 +139,52 @@ export function HomeClient() {
     offset: ["start 0.85", "end 0.7"],
   });
 
-  const dropProducts = products;
-  const activeSports = categories.filter((c) => c.active);
+  const activeSports = categories.filter((category) => category.active);
+  const marqueeWords = useMemo(() => {
+    const words = activeSports.map((category) => category.name);
+    const repeatCount = words.length
+      ? Math.max(3, Math.ceil(24 / words.length / 3) * 3)
+      : 24;
+    const loop = Array.from({ length: repeatCount }, () => words.length ? words : ["Yozaimpex"]).flat();
+    return [...loop, ...loop, ...loop];
+  }, [activeSports]);
+
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const heroVisual = gsap.to(".campaign-visual", {
+        yPercent: 10,
+        scale: 1.04,
+        ease: "none",
+        scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: true },
+      });
+      const heroCopy = gsap.to(".campaign-information", {
+        y: -42,
+        opacity: 0.35,
+        ease: "none",
+        scrollTrigger: { trigger: "#hero", start: "top top", end: "bottom top", scrub: true },
+      });
+      const reveals = gsap.utils.toArray<HTMLElement>("[data-home-reveal]").map((element) =>
+        gsap.from(element, {
+          y: 44,
+          opacity: 0,
+          duration: 0.8,
+          ease: "power3.out",
+          scrollTrigger: { trigger: element, start: "top 88%", once: true },
+        })
+      );
+      return () => {
+        [heroVisual, heroCopy, ...reveals].forEach((animation) => {
+          animation.scrollTrigger?.kill();
+          animation.kill();
+        });
+      };
+    });
+    return () => mm.revert();
+  }, { scope: homeRef, dependencies: [reduced] });
 
   return (
-    <>
+    <div ref={homeRef}>
       <AnimatePresence onExitComplete={() => setIntroReady(true)}>
         {showIntro && !reduced && <motion.div id="ld" aria-hidden="true" initial={false}
           exit={{ y: "-100%" }} transition={{ duration: 0.62, ease: [0.76, 0, 0.24, 1] }}>
@@ -184,15 +195,11 @@ export function HomeClient() {
       <CampaignHero ready={introReady || Boolean(reduced)} />
 
       <div className="mq" aria-hidden="true">
-        <motion.div
-          className="d"
-          id="mq"
-          style={reduced ? undefined : { x: marqueeX }}
-        >
-          Football ✦ Running ✦ Cricket ✦ Training ✦ Basketball ✦ Football ✦
-          Running ✦ Cricket ✦ Training ✦ Basketball ✦ Football ✦ Running ✦
-          Cricket ✦ Training ✦ Basketball ✦
-        </motion.div>
+        <div className={`d ${styles.marqueeTrack}`} id="mq">
+          {marqueeWords.map((word, index) => (
+            <span key={`${word}-${index}`}>{word} <b aria-hidden="true">✦</b> </span>
+          ))}
+        </div>
       </div>
 
       <section className="trust home-trust" aria-label="Shopping benefits">
@@ -257,54 +264,9 @@ export function HomeClient() {
         </HomeRevealItem>
       </section>
 
-      <section className={`hs${sportsTravel > 0 ? " hs-scrollable" : ""}`} id="sports" aria-labelledby="sports-title" ref={sportsRef}>
-        <div className="hs-s">
-          <Reveal className="pad">
-            <span className="mut">SHOP BY SPORT</span>
-            <h2
-              id="sports-title"
-              className="d"
-              style={{ fontSize: "clamp(40px,6vw,90px)", marginTop: 8 }}
-            >
-              Pick your game
-            </h2>
-          </Reveal>
-          <motion.div
-            className="hs-t"
-            id="ht"
-            ref={sportsTrackRef}
-            style={
-              reduced
-                ? undefined
-                : sportsTravel > 0
-                  ? { x: sportsX }
-                  : undefined
-            }
-          >
-            {activeSports.map((panel, idx) => (
-              <Link
-                key={panel.id}
-                href={categoryPath(panel.name)}
-                className="pn"
-                style={{ background: getGradientStyle(panel.gradientIndex) }}
-              >
-                <SmartImage
-                  src={panel.imageUrl}
-                  imageIndexOrId={panel.imageIndex}
-                  alt={panel.name}
-                  width={900}
-                />
-                <i>
-                  0{idx + 1} / 0{activeSports.length}
-                </i>
-                <h3 className="d">{panel.name}</h3>
-              </Link>
-            ))}
-          </motion.div>
-        </div>
-      </section>
+      <HomeCategoryJourney categories={activeSports} />
 
-      <HomeFeaturedDrop products={dropProducts} />
+      <HomeFeaturedDrop products={products} />
 
       <HomeBestSellers products={products} />
 
@@ -369,6 +331,6 @@ export function HomeClient() {
           ))}
         </Reveal>
       </section>
-    </>
+    </div>
   );
 }

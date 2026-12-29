@@ -1,0 +1,22 @@
+.marqueeTrack {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.marqueeTrack b {
+  color: var(--heat);
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marqueeTrack {
+    animation: homeCategoryMarquee 38s linear infinite;
+  }
+}
+
+@keyframes homeCategoryMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-33.333333%); }
+}

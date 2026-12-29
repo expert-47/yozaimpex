@@ -4,12 +4,18 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
-import { PageHeader } from "@/components/PageHeader";
 import { MagneticButton } from "@/components/MotionPrimitives";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
+import { DropProductImage } from "@/components/DropProductImage";
+import { getProductImageUrls } from "@/lib/drop-products";
+import { useGSAP } from "@gsap/react";
+import { useRef } from "react";
+import { gsap } from "@/lib/gsap";
+import styles from "./CheckoutPage.module.css";
 import { formatPrice } from "@/lib/money";
 import { createOrder, updateUserProfileInfo } from "@/lib/store-service";
+import { productPath } from "@/lib/site-config";
 
 interface CheckoutFormValues {
   email: string;
@@ -23,6 +29,8 @@ interface CheckoutFormValues {
 export default function CheckoutPage() {
   const { user, profile, refreshProfile } = useAuth();
   const { lines, total, clearCart, siteContent, showToast } = useStore();
+  const pageRef = useRef<HTMLElement>(null);
+  const pad = (value: number) => String(value).padStart(2, "0");
 
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [confirmedEmail, setConfirmedEmail] = useState<string>("");
@@ -47,6 +55,22 @@ export default function CheckoutPage() {
   const flatFee = siteContent.flatShippingFee ?? 6;
   const deliveryFee = total === 0 || total >= threshold ? 0 : flatFee;
   const grandTotal = total + deliveryFee;
+  const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
+
+  useGSAP(() => {
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const intro = gsap.from("[data-checkout-reveal]", {
+        y: 30,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: "power3.out",
+      });
+      return () => intro.kill();
+    });
+    return () => mm.revert();
+  }, { scope: pageRef });
 
   const onSubmit = async (values: CheckoutFormValues) => {
     setServerError("");
@@ -107,12 +131,22 @@ export default function CheckoutPage() {
   };
 
   return (
-    <main>
-      <PageHeader kicker="ALMOST THERE" title="Checkout" />
+    <main ref={pageRef} className={styles.page}>
+      <header className={styles.hero} data-checkout-reveal>
+        <div>
+          <p className={styles.kicker}>SECURE CHECKOUT / 01</p>
+          <h1 className={styles.title}>FINISH<br />STRONG<span>.</span></h1>
+          <p className={styles.lead}>A few delivery details and your loadout is ready to move.</p>
+        </div>
+        <div className={styles.heroMeta}>
+          <strong>{pad(itemCount)}</strong>
+          <span>{itemCount === 1 ? "ITEM READY" : "ITEMS READY"}</span>
+        </div>
+      </header>
 
-      <div className="wrap two checkout-two">
+      <div className={`${styles.content} two checkout-two`}>
         {orderNumber ? (
-          <div className="box">
+          <div className={`${styles.panel} ${styles.confirmation}`} data-checkout-reveal>
             <h2 className="type-section-title case-normal">Thank you!</h2>
             <p>
               Order <b>{orderNumber}</b> is confirmed and saved to your email (
@@ -137,7 +171,7 @@ export default function CheckoutPage() {
         ) : (
           <form
             id="cf"
-            className="box"
+            className={styles.panel}
             onSubmit={handleSubmit(onSubmit)}
             noValidate
           >
@@ -251,54 +285,42 @@ export default function CheckoutPage() {
         )}
 
         {!orderNumber ? (
-          <aside className="box" id="os">
-            <h2 className="type-card-title">Your order</h2>
+          <aside className={`${styles.panel} ${styles.summary}`} id="os" data-checkout-reveal>
+            <p className={styles.summaryKicker}>ORDER SUMMARY / {pad(itemCount)}</p>
+            <h2 className={styles.summaryTitle}>ALMOST<br />THERE.</h2>
             {lines.length > 0 ? (
-              lines.map(({ product, quantity }) => (
-                <div
-                  key={product.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "10px 0",
-                    borderTop: "1px solid #e3dfd3",
-                  }}
-                >
-                  <span>
-                    {product.name} × {quantity}
-                  </span>
-                  <b>{formatPrice(product.price * quantity)}</b>
-                </div>
-              ))
+              <div className={styles.items}>
+                {lines.map(({ product, quantity }) => (
+                  <div key={product.id} className={styles.item}>
+                    <Link href={productPath(product)} className={styles.itemImage} aria-label={`View ${product.name}`}>
+                      <DropProductImage
+                        sources={getProductImageUrls(product)}
+                        alt={product.name}
+                        sizes="64px"
+                      />
+                    </Link>
+                    <div className={styles.itemInfo}>
+                      <p>{product.category}</p>
+                      <h3><Link href={productPath(product)}>{product.name}</Link></h3>
+                      <span>{quantity} × {formatPrice(product.price)}</span>
+                    </div>
+                    <b>{formatPrice(product.price * quantity)}</b>
+                  </div>
+                ))}
+              </div>
             ) : (
-              <p className="mut">Cart is empty.</p>
+              <p className={styles.emptySummary}>Cart is empty.</p>
             )}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                paddingTop: 12,
-                borderTop: "1px solid #e3dfd3",
-                marginTop: 8,
-              }}
-            >
+            <div className={styles.totalRow}><span>Subtotal</span><b>{formatPrice(total)}</b></div>
+            <div className={styles.totalRow}>
               <span>Delivery</span>
               <b>{deliveryFee === 0 ? "Free" : formatPrice(deliveryFee)}</b>
             </div>
-            <div
-              className="type-price"
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                marginTop: 14,
-              }}
-            >
-              <b>Total</b>
-              <b>{formatPrice(grandTotal)}</b>
+            <div className={`${styles.totalRow} ${styles.grandTotal}`}>
+              <b>Total</b><b>{formatPrice(grandTotal)}</b>
             </div>
-            <p className="mut" style={{ fontSize: 12, margin: "8px 0 0" }}>
-              Prices in GBP, including VAT where applicable.
-            </p>
+            <p className={styles.vat}>Prices in GBP, including VAT where applicable.</p>
+            <p className={styles.trust}>30-day returns · Secure checkout · UK delivery</p>
           </aside>
         ) : null}
       </div>
