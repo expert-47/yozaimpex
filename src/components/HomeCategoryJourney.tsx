@@ -21,6 +21,13 @@ export function HomeCategoryJourney({ categories }: { categories: CategoryDoc[] 
   useGSAP(() => {
     if (categories.length < 2) return;
     const mm = gsap.matchMedia();
+    // Desktop only. The horizontal track is driven by a plain scrub tween with
+    // no `pin`: the viewport-sized panel is held in place with CSS `position:
+    // sticky` inside a tall scroll region (see HomeCategoryJourney.module.css).
+    // GSAP's pin is deliberately avoided here — it wraps the trigger in a
+    // pin-spacer, and on every ScrollTrigger refresh the measured start offset
+    // grew by the pin distance, so the spacer expanded without bound and the
+    // pinned panel was translated thousands of pixels below the viewport.
     mm.add("(min-width: 761px) and (prefers-reduced-motion: no-preference)", () => {
       const section = rootRef.current;
       const track = trackRef.current;
@@ -33,8 +40,7 @@ export function HomeCategoryJourney({ categories }: { categories: CategoryDoc[] 
         scrollTrigger: {
           trigger: section,
           start: "top top",
-          end: () => `+=${Math.max(window.innerHeight, travel() + window.innerHeight * 0.35)}`,
-          pin: true,
+          end: "bottom bottom",
           scrub: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => {

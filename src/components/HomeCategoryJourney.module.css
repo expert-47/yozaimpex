@@ -1,12 +1,18 @@
+/* Tall scroll region. The viewport-sized panel inside is held with CSS
+   `position: sticky` while this element scrolls past — no GSAP pin, which
+   would wrap the trigger in a pin-spacer and grow without bound.
+   The extra height is what the horizontal track animates across. */
 .section {
   position: relative;
-  overflow: clip;
+  min-height: 320vh;
   background: var(--bone);
   color: #fff;
 }
 
 .sticky {
-  position: relative;
+  position: sticky;
+  top: 0;
+  height: 100svh;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
@@ -272,11 +278,15 @@
 
 @media (max-width: 760px) {
   .section {
+    min-height: 0;
     padding-block: 58px 34px;
     overflow: clip;
   }
 
   .sticky {
+    position: relative;
+    top: auto;
+    height: auto;
     min-height: 0;
     display: block;
     padding: 0;
