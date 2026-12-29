@@ -1,16 +1,29 @@
-/* Plain responsive grid. Deliberately no scroll hijacking, no GSAP, no pinning:
-   every card is reachable by ordinary page scroll, so nothing can be scrolled
-   past into an empty area. */
+/* Responsive grid — ordinary page scroll, roughly one screen tall.
+   Motion lives in the JS (entrance choreography + media parallax) and never
+   touches scrolling itself, so the section cannot trap or hijack the page. */
 
 .section {
   position: relative;
-  padding-block: clamp(48px, 7vw, 96px);
+  padding-block: clamp(56px, 7vw, 104px);
   background: var(--bone);
   color: #fff;
   overflow: clip;
 }
 
+.section::before {
+  content: "";
+  position: absolute;
+  width: 46vw;
+  aspect-ratio: 1;
+  right: -16vw;
+  top: -22vw;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(45 75 255 / 22%), transparent 68%);
+  pointer-events: none;
+}
+
 .header {
+  position: relative;
   width: min(1500px, 90vw);
   margin: 0 auto clamp(28px, 4vw, 48px);
   display: flex;
@@ -46,9 +59,20 @@
   letter-spacing: -0.05em;
 }
 
-.title span {
+/* Overflow clips each line so the mask reveal rises out of nothing. */
+.titleMask {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.04em;
+}
+
+.titleLine {
+  display: block;
+}
+
+.titleOutline {
   color: transparent;
-  -webkit-text-stroke: 1.5px rgb(255 255 255 / 72%);
+  -webkit-text-stroke: 1.5px rgb(255 255 255 / 74%);
 }
 
 .intro {
@@ -59,10 +83,8 @@
   line-height: 1.65;
 }
 
-/* Auto-fitting grid: one column on phones, up to three on wide screens, with
-   the first card taking two columns so the row always reads as a composition
-   rather than a uniform strip. */
 .grid {
+  position: relative;
   width: min(1500px, 90vw);
   margin: 0 auto;
   display: grid;
@@ -81,10 +103,9 @@
   background: #14171d;
   color: #fff;
   isolation: isolate;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.45s ease;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.45s ease, box-shadow 0.45s ease;
 }
 
-/* Lead card spans two tracks on wider layouts. */
 @media (min-width: 900px) {
   .card:first-child {
     grid-column: span 2;
@@ -94,8 +115,9 @@
 
 .cardMedia {
   position: absolute;
-  inset: 0;
+  inset: -7%;
   z-index: 0;
+  will-change: transform;
 }
 
 .card::after {
@@ -107,9 +129,19 @@
   pointer-events: none;
 }
 
+/* Diagonal sheen that sweeps across on hover. */
+.sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 16%) 50%, transparent 62%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
 .cardTop {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   top: 18px;
   left: 20px;
   right: 20px;
@@ -136,7 +168,7 @@
 
 .cardBottom {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   bottom: 22px;
   left: 20px;
   right: 20px;
@@ -198,11 +230,12 @@
   color: var(--bone);
 }
 
-.allCard::after {
+.allCard::after,
+.allCard .sheen {
   display: none;
 }
 
-.allCard span {
+.allCard > span:first-child {
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -233,13 +266,23 @@
 
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
-    transform: translateY(-4px);
-    border-color: rgb(255 255 255 / 34%);
+    transform: translateY(-5px);
+    border-color: rgb(255 255 255 / 38%);
+    box-shadow: 0 26px 60px rgb(0 0 0 / 34%);
   }
 
   .card:hover .arrow {
-    transform: rotate(45deg);
+    transform: rotate(45deg) scale(1.06);
   }
+
+  .card:hover .sheen {
+    animation: sheenSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes sheenSweep {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
 }
 
 .card:focus-visible {
@@ -252,6 +295,10 @@
     width: calc(100% - 28px);
     display: block;
     margin-inline: auto;
+  }
+
+  .title {
+    font-size: clamp(44px, 13vw, 68px);
   }
 
   .intro {
@@ -285,11 +332,17 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card,
-  .arrow {
+  .arrow,
+  .cardMedia {
     transition: none !important;
+    transform: none !important;
   }
 
   .card:hover {
     transform: none !important;
+  }
+
+  .card:hover .sheen {
+    animation: none !important;
   }
 }
