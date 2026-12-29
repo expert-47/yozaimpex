@@ -3,21 +3,42 @@
 import Image from "next/image";
 import { useState } from "react";
 import { BrandMark } from "@/components/BrandLogo";
-import { getGradientStyle } from "@/data/catalog";
+import { getGradientStyle, getUnsplashUrl } from "@/data/catalog";
 import styles from "@/components/CategoryVisual.module.css";
 
 interface CategoryVisualProps {
   src?: string;
   alt: string;
   gradientIndex: number;
+  imageIndex?: number;
+  sizes?: string;
   priority?: boolean;
 }
 
-/** Uses administrator-selected category photography, never substitute stock. */
-export function CategoryVisual({ src, alt, gradientIndex, priority = false }: CategoryVisualProps) {
-  const [failed, setFailed] = useState(false);
+/**
+ * Category artwork resolution, in priority order:
+ *   1. the administrator-uploaded Supabase `image_url`
+ *   2. the catalogue's stock image for this category (`imageIndex`)
+ *   3. a branded gradient tile, if the artwork cannot load
+ *
+ * Step 2 matters because fallback/seeded categories carry `imageIndex` but no
+ * `imageUrl` — without it every card renders as an empty gradient panel.
+ */
+export function CategoryVisual({
+  src,
+  alt,
+  gradientIndex,
+  imageIndex = 0,
+  sizes = "(max-width: 760px) 84vw, 70vw",
+  priority = false,
+}: CategoryVisualProps) {
+  const adminSrc = src?.trim() ? src : undefined;
+  const stockSrc = getUnsplashUrl(imageIndex, 1200);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  if (!src?.trim() || failed) {
+  const candidate = adminSrc && failedSrc !== adminSrc ? adminSrc : stockSrc;
+
+  if (failedSrc === candidate) {
     return (
       <div
         className={styles.fallback}
@@ -32,14 +53,14 @@ export function CategoryVisual({ src, alt, gradientIndex, priority = false }: Ca
 
   return (
     <Image
-      src={src}
+      src={candidate}
       alt={alt}
       fill
       unoptimized
       priority={priority}
-      sizes="(max-width: 760px) 84vw, 70vw"
+      sizes={sizes}
       className={styles.visual}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(candidate)}
     />
   );
 }

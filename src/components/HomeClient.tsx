@@ -140,6 +140,16 @@ export function HomeClient() {
   });
 
   const activeSports = categories.filter((category) => category.active);
+
+  // Live piece count per category, so the journey rail reflects the real
+  // catalogue instead of invented badges.
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const product of products) {
+      counts[product.category] = (counts[product.category] ?? 0) + 1;
+    }
+    return counts;
+  }, [products]);
   const marqueeWords = useMemo(() => {
     const words = activeSports.map((category) => category.name);
     const repeatCount = words.length
@@ -264,7 +274,7 @@ export function HomeClient() {
         </HomeRevealItem>
       </section>
 
-      <HomeCategoryJourney categories={activeSports} />
+      <HomeCategoryJourney categories={activeSports} productCounts={categoryCounts} />
 
       <HomeFeaturedDrop products={products} />
 

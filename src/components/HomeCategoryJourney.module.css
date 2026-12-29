@@ -1,12 +1,25 @@
 /* Tall scroll region. The viewport-sized panel inside is held with CSS
    `position: sticky` while this element scrolls past — no GSAP pin, which
    would wrap the trigger in a pin-spacer and grow without bound.
-   The extra height is what the horizontal track animates across. */
+
+   `--scroll-room` is set from the measured horizontal travel of the track, so
+   the scrub window matches the distance the cards actually move. A fixed
+   viewport multiple would finish the animation early and leave the remainder
+   of the section as a static dead zone. */
 .section {
+  --scroll-room: 320vh;
   position: relative;
-  min-height: 320vh;
+  min-height: calc(100svh + var(--scroll-room));
   background: var(--bone);
   color: #fff;
+}
+
+/* Reduced motion gets no horizontal travel, so it must not reserve scroll room
+   for an animation that will never run. */
+@media (prefers-reduced-motion: reduce) {
+  .section {
+    --scroll-room: 0px;
+  }
 }
 
 .sticky {
@@ -113,16 +126,29 @@
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   background: linear-gradient(180deg, rgb(5 8 15 / 8%) 24%, rgb(5 8 15 / 82%) 100%);
   pointer-events: none;
 }
 
 .cardMedia {
   position: absolute;
-  inset: -2%;
+  inset: -6%;
   z-index: 0;
   transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Category-tinted wash over the artwork, so each card reads as its own world
+   even where photography is shared or missing. */
+.cardTint {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    radial-gradient(120% 90% at 18% 8%, rgb(255 255 255 / 14%), transparent 58%),
+    linear-gradient(200deg, rgb(45 75 255 / 34%), rgb(5 8 15 / 0%) 62%);
+  mix-blend-mode: screen;
+  pointer-events: none;
 }
 
 .cardTop,
@@ -166,6 +192,17 @@
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.12em;
+}
+
+.cardBottom small {
+  display: block;
+  max-width: 34ch;
+  margin-top: 10px;
+  color: rgb(255 255 255 / 72%);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
 }
 
 .cardBottom h3 {
