@@ -9,7 +9,7 @@ export default function AdminPromotionsPage() {
 
   return (
     <>
-      <p className="mut" style={{ margin: "0 0 20px", fontSize: 15 }}>
+      <p className="adm-page-lead">
         {ADMIN_SECTIONS.promotions.subtitle}
       </p>
       <section className="adm-stage">

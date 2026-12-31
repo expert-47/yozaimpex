@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ChangeEvent } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
+import {
+  AdminStat,
+  AdminStatGrid,
+} from "@/components/admin/AdminToolbar";
 import { useForm, useWatch } from "react-hook-form";
 import { CatalogDialog } from "./CatalogDialog";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
@@ -23,6 +27,8 @@ interface PromotionFormValues {
   isActive: boolean;
   showOnHome: boolean;
   imageUrl: string;
+  discountCode: string;
+  isNewsletterWelcome: boolean;
 }
 
 function toDatetimeLocalValue(iso: string): string {
@@ -47,6 +53,8 @@ const EMPTY_PROMO: PromotionFormValues = {
   isActive: true,
   showOnHome: true,
   imageUrl: "",
+  discountCode: "",
+  isNewsletterWelcome: false,
 };
 
 function formFromPromotion(p: PromotionDoc): PromotionFormValues {
@@ -60,6 +68,8 @@ function formFromPromotion(p: PromotionDoc): PromotionFormValues {
     isActive: p.isActive,
     showOnHome: p.showOnHome,
     imageUrl: p.imageUrl ?? "",
+    discountCode: p.discountCode ?? "",
+    isNewsletterWelcome: p.isNewsletterWelcome,
   };
 }
 
@@ -114,6 +124,8 @@ export function PromotionsManager({
           isActive: values.isActive,
           showOnHome: values.showOnHome,
           imageUrl: values.imageUrl.trim() || undefined,
+          discountCode: values.discountCode.trim() || undefined,
+          isNewsletterWelcome: values.isNewsletterWelcome,
         },
         editingId
       );
@@ -131,24 +143,42 @@ export function PromotionsManager({
 
   const now = Date.now();
 
+  const stats = useMemo(() => {
+    const ts = Date.now();
+    let onHome = 0;
+    let welcome = 0;
+    for (const p of promotions) {
+      if (p.isNewsletterWelcome) welcome++;
+      if (p.isActive && p.showOnHome && new Date(p.endsAt).getTime() > ts) {
+        onHome++;
+      }
+    }
+    return { total: promotions.length, onHome, welcome };
+  }, [promotions]);
+
   return (
-    <div className="adm-catalog-list">
+    <div className="adm-mail-manager">
+      <AdminStatGrid label="Promotion summary">
+        <AdminStat title="On home carousel" value={stats.onHome} />
+        <AdminStat title="Newsletter welcome" value={stats.welcome} />
+        <AdminStat title="All campaigns" value={stats.total} />
+      </AdminStatGrid>
+      <div className="adm-catalog-list">
       <div className="adm-catalog-toolbar">
         <div>
           <h2>Home promotions</h2>
           <p className="mut">
-            {promotions.length}{" "}
-            {promotions.length === 1 ? "campaign" : "campaigns"}. Active home
-            slides appear in the carousel on{" "}
+            Sale carousel on{" "}
             <Link href="/" style={{ fontWeight: 700 }}>
               /
-            </Link>
-            .
+            </Link>{" "}
+            and discount codes for newsletter signups.
           </p>
         </div>
         <button
           type="button"
           className="btn"
+          style={{ border: 0 }}
           onClick={() => {
             setEditingId(undefined);
             resetEditor({ ...EMPTY_PROMO, endsAtLocal: defaultEndsAtLocal() });
@@ -333,6 +363,22 @@ export function PromotionsManager({
               </label>
             </div>
 
+            <FieldLabel
+              htmlFor="p-discount"
+              label="Discount code (footer welcome email)"
+            />
+            <input
+              className="fi"
+              id="p-discount"
+              type="text"
+              placeholder="SQUAD10"
+              {...register("discountCode")}
+            />
+            <label className="l" style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <input type="checkbox" {...register("isNewsletterWelcome")} />
+              Use this promotion for new newsletter subscribers
+            </label>
+
             <FieldLabel htmlFor="p-bg" label="Optional background image" />
             <input type="hidden" {...register("imageUrl")} />
             {imageUrl ? (
@@ -395,7 +441,7 @@ export function PromotionsManager({
           </form>
         </CatalogDialog>
       )}
-
+      </div>
     </div>
   );
 }

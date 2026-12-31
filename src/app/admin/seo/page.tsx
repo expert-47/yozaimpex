@@ -11,7 +11,7 @@ export default function AdminSeoPage() {
 
   return (
     <>
-      <p className="mut" style={{ margin: "0 0 20px", fontSize: 15 }}>
+      <p className="adm-page-lead">
         {ADMIN_SECTIONS.seo.subtitle}
       </p>
       <section className="adm-stage">

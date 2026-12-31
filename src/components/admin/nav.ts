@@ -6,6 +6,8 @@ export type AdminSection =
   | "categories"
   | "blogs"
   | "promotions"
+  | "inbox"
+  | "subscribers"
   | "seo";
 
 export const ADMIN_SECTIONS: Record<
@@ -61,6 +63,20 @@ export const ADMIN_SECTIONS: Record<
     subtitle:
       "Manage limited-time sale banners, countdowns, and carousel slides on the home page.",
   },
+  inbox: {
+    label: "Contact inbox",
+    href: "/admin/inbox",
+    heading: "Contact inbox",
+    subtitle:
+      "Read contact form and IMAP messages, reply from contact@yozaimpex.com, and archive threads.",
+  },
+  subscribers: {
+    label: "Subscribers",
+    href: "/admin/subscribers",
+    heading: "Newsletter subscribers",
+    subtitle:
+      "View footer signups, send welcome codes from promotions, and email your list.",
+  },
   seo: {
     label: "Site & SEO",
     href: "/admin/seo",
@@ -78,6 +94,8 @@ export const ADMIN_SECTION_ORDER: AdminSection[] = [
   "categories",
   "blogs",
   "promotions",
+  "inbox",
+  "subscribers",
   "seo",
 ];
 

@@ -222,8 +222,48 @@ export interface PromotionDoc {
   showOnHome: boolean;
   sortOrder: number;
   imageUrl?: string;
+  discountCode?: string;
+  isNewsletterWelcome: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export type ContactThreadStatus = "new" | "replied" | "archived";
+export type ContactThreadSource = "web_form" | "imap";
+
+export interface ContactThreadDoc {
+  id: string;
+  visitorName: string;
+  visitorEmail: string;
+  subject: string;
+  status: ContactThreadStatus;
+  source: ContactThreadSource;
+  externalMessageId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContactMessageDoc {
+  id: string;
+  threadId: string;
+  direction: "inbound" | "outbound";
+  fromEmail: string;
+  toEmail: string;
+  subject: string;
+  bodyText: string;
+  bodyHtml?: string;
+  messageId?: string;
+  adminEmail?: string;
+  createdAt: string;
+}
+
+export interface NewsletterSubscriberDoc {
+  id: string;
+  email: string;
+  source: string;
+  subscribedAt: string;
+  unsubscribedAt?: string;
+  welcomeSentAt?: string;
 }
 
 export interface SiteContentDoc {

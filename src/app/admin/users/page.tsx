@@ -9,7 +9,7 @@ export default function AdminUsersPage() {
 
   return (
     <>
-      <p className="mut" style={{ margin: "0 0 20px", fontSize: 15 }}>
+      <p className="adm-page-lead">
         {ADMIN_SECTIONS.users.subtitle}
       </p>
       <section className="adm-stage">

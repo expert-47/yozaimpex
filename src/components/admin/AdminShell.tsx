@@ -18,6 +18,8 @@ import {
   fetchAllOrders,
   fetchAllReviews,
   fetchAllUsers,
+  fetchAllContactThreads,
+  fetchAllNewsletterSubscribers,
   fetchAllPromotions,
   fetchBlogs,
   removeReview,
@@ -25,6 +27,8 @@ import {
 } from "@/lib/store-service";
 import type {
   BlogPostDoc,
+  ContactThreadDoc,
+  NewsletterSubscriberDoc,
   OrderDoc,
   PromotionDoc,
   ReviewDoc,
@@ -43,6 +47,8 @@ export interface AdminDataValue {
   blogs: BlogPostDoc[];
   promotions: PromotionDoc[];
   reviews: ReviewDoc[];
+  contactThreads: ContactThreadDoc[];
+  newsletterSubscribers: NewsletterSubscriberDoc[];
   reviewsError: string;
   refreshing: boolean;
   seeding: boolean;
@@ -117,6 +123,20 @@ function TabIcon({ section }: { section: AdminSection }) {
           <path d="M8 8v8M16 8v8" />
         </svg>
       );
+    case "inbox":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 6h16v12H4z" />
+          <path d="M4 7l8 6 8-6" />
+        </svg>
+      );
+    case "subscribers":
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 19V5h16v14H4z" />
+          <path d="M8 10h8M8 14h5" />
+        </svg>
+      );
     case "seo":
       return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -138,6 +158,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [blogs, setBlogs] = useState<BlogPostDoc[]>([]);
   const [promotions, setPromotions] = useState<PromotionDoc[]>([]);
+  const [contactThreads, setContactThreads] = useState<ContactThreadDoc[]>([]);
+  const [newsletterSubscribers, setNewsletterSubscribers] = useState<
+    NewsletterSubscriberDoc[]
+  >([]);
   const [reviews, setReviews] = useState<ReviewDoc[]>([]);
   const [reviewsError, setReviewsError] = useState("");
   const [seeding, setSeeding] = useState(false);
@@ -147,8 +171,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
     setRefreshing(true);
     let reviewError = "";
     try {
-      const [allOrders, allUsers, allBlogs, allPromotions, allReviews] =
-        await Promise.all([
+      const [
+        allOrders,
+        allUsers,
+        allBlogs,
+        allPromotions,
+        allReviews,
+        allThreads,
+        allSubs,
+      ] = await Promise.all([
         fetchAllOrders().catch(() => [] as OrderDoc[]),
         fetchAllUsers().catch(() => [] as UserProfile[]),
         fetchBlogs(false).catch(() => [] as BlogPostDoc[]),
@@ -158,12 +189,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
             err instanceof Error ? err.message : "Could not load reviews.";
           return [] as ReviewDoc[];
         }),
+        fetchAllContactThreads().catch(() => [] as ContactThreadDoc[]),
+        fetchAllNewsletterSubscribers().catch(
+          () => [] as NewsletterSubscriberDoc[]
+        ),
       ]);
       setOrders(allOrders);
       setUsers(allUsers);
       setBlogs(allBlogs);
       setPromotions(allPromotions);
       setReviews(allReviews);
+      setContactThreads(allThreads);
+      setNewsletterSubscribers(allSubs);
       setReviewsError(reviewError);
       await refreshStoreData();
     } catch (err) {
@@ -224,6 +261,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     categories: categories.length,
     blogs: blogs.length,
     promotions: promotions.length,
+    inbox: contactThreads.filter((t) => t.status === "new").length,
+    subscribers: newsletterSubscribers.filter((s) => !s.unsubscribedAt).length,
     seo: null,
   };
 
@@ -234,6 +273,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
       blogs,
       promotions,
       reviews,
+      contactThreads,
+      newsletterSubscribers,
       reviewsError,
       refreshing,
       seeding,
@@ -247,6 +288,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
       blogs,
       promotions,
       reviews,
+      contactThreads,
+      newsletterSubscribers,
       reviewsError,
       refreshing,
       seeding,

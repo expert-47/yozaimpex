@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useState, type ChangeEvent } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import {
+  AdminStat,
+  AdminStatGrid,
+} from "@/components/admin/AdminToolbar";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { useAuth } from "@/context/AuthContext";
@@ -125,32 +129,39 @@ export function BlogsManager({
 
   const titleReg = register("title", { required: "Post title is required." });
 
+  const publishedCount = blogs.filter((b) => b.published).length;
+
   return (
-    <div style={{ display: "grid", gap: 28 }}>
-      <form className="box" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
+    <div className="adm-mail-manager">
+      <AdminStatGrid label="Blog summary">
+        <AdminStat title="Published" value={publishedCount} />
+        <AdminStat title="Drafts" value={blogs.length - publishedCount} />
+        <AdminStat title="Total posts" value={blogs.length} />
+      </AdminStatGrid>
+
+      <div className="adm-blog-layout">
+        <form
+          className="adm-settings-card adm-blog-editor-card"
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
         >
-          <h2 className="d" style={{ fontSize: 32 }}>
-            {editingId ? "Edit blog post" : "New blog post"}
-          </h2>
-          {editingId ? (
-            <button
-              type="button"
-              className="ch"
-              onClick={() => {
-                setEditingId(undefined);
-                reset(EMPTY_BLOG);
-              }}
-            >
-              Cancel edit
-            </button>
-          ) : null}
-        </div>
+          <div className="adm-entity-head" style={{ marginBottom: 16 }}>
+            <h2 style={{ margin: 0, fontSize: "1.25rem" }}>
+              {editingId ? "Edit blog post" : "New blog post"}
+            </h2>
+            {editingId ? (
+              <button
+                type="button"
+                className="ch"
+                onClick={() => {
+                  setEditingId(undefined);
+                  reset(EMPTY_BLOG);
+                }}
+              >
+                Cancel edit
+              </button>
+            ) : null}
+          </div>
 
         <div className="two-fields">
           <div>
@@ -261,79 +272,81 @@ export function BlogsManager({
           Published (visible at /blog)
         </label>
 
-        <button
-          type="submit"
-          className="btn"
-          disabled={isSubmitting || uploading}
-          style={{ marginTop: 18 }}
-        >
-          {isSubmitting ? "Saving..." : editingId ? "Update post" : "Save post"}
-        </button>
-      </form>
-
-      <div style={{ display: "grid", gap: 12 }}>
-        {blogs.map((post) => (
-          <div
-            key={post.id}
-            className="box"
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 14,
-              padding: 18,
-            }}
+          <button
+            type="submit"
+            className="btn"
+            disabled={isSubmitting || uploading}
+            style={{ border: 0, marginTop: 18 }}
           >
-            <div>
-              <b>{post.title}</b>
-              <div className="mut" style={{ fontSize: 13 }}>
-                /blog/{post.slug} · {post.published ? "Published" : "Draft"} ·{" "}
-                {new Date(post.createdAt).toLocaleDateString()}
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {post.published ? (
-                <Link
-                  href={`/blog/${encodeURIComponent(post.slug)}`}
-                  className="ch"
-                  target="_blank"
-                >
-                  View
-                </Link>
-              ) : null}
-              <button
-                type="button"
-                className="ch"
-                onClick={() => {
-                  setEditingId(post.id);
-                  reset({
-                    title: post.title,
-                    slug: post.slug,
-                    excerpt: post.excerpt,
-                    contentHtml: post.contentHtml,
-                    coverImageUrl: post.coverImageUrl || "",
-                    tags: post.tags.join(", "),
-                    published: post.published,
-                    seoTitle: post.seoTitle || "",
-                    seoDescription: post.seoDescription || "",
-                  });
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className="ch"
-                onClick={() => handleDelete(post)}
-                style={{ color: "#991B1B", borderColor: "#FCA5A5" }}
-              >
-                Delete
-              </button>
-            </div>
+            {isSubmitting ? "Saving…" : editingId ? "Update post" : "Save post"}
+          </button>
+        </form>
+
+        <div>
+          <h2 style={{ margin: "0 0 12px", fontSize: "1.15rem" }}>All posts</h2>
+          <div className="adm-catalog-rows">
+            {blogs.length === 0 ? (
+              <p className="adm-review-empty mut">No blog posts yet.</p>
+            ) : (
+              blogs.map((post) => (
+                <div key={post.id} className="adm-catalog-row">
+                  <div>
+                    <b>{post.title}</b>
+                    <div className="mut" style={{ fontSize: 13 }}>
+                      /blog/{post.slug} ·{" "}
+                      <span
+                        className={`adm-sub-status ${post.published ? "is-active" : "is-off"}`}
+                      >
+                        {post.published ? "Published" : "Draft"}
+                      </span>
+                      {" · "}
+                      {new Date(post.createdAt).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {post.published ? (
+                      <Link
+                        href={`/blog/${encodeURIComponent(post.slug)}`}
+                        className="ch"
+                        target="_blank"
+                      >
+                        View
+                      </Link>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="ch"
+                      onClick={() => {
+                        setEditingId(post.id);
+                        reset({
+                          title: post.title,
+                          slug: post.slug,
+                          excerpt: post.excerpt,
+                          contentHtml: post.contentHtml,
+                          coverImageUrl: post.coverImageUrl || "",
+                          tags: post.tags.join(", "),
+                          published: post.published,
+                          seoTitle: post.seoTitle || "",
+                          seoDescription: post.seoDescription || "",
+                        });
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="ch adm-delete-confirm"
+                      onClick={() => void handleDelete(post)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
-        ))}
+        </div>
       </div>
     </div>
   );

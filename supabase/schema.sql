@@ -402,9 +402,14 @@ create table if not exists public.promotions (
   show_on_home boolean not null default true,
   sort_order int not null default 0,
   image_url text,
+  discount_code text,
+  is_newsletter_welcome boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.promotions add column if not exists discount_code text;
+alter table public.promotions add column if not exists is_newsletter_welcome boolean not null default false;
 
 alter table public.promotions enable row level security;
 
@@ -478,3 +483,97 @@ create policy "Customers delete own avatars"
     and (storage.foldername(name))[1] = 'avatars'
     and (storage.foldername(name))[2] = auth.uid()::text
   );
+
+-- 10. Contact inbox & newsletter (API uses service role; admins read via RLS)
+create table if not exists public.contact_threads (
+  id uuid primary key default gen_random_uuid(),
+  visitor_name text not null default '',
+  visitor_email text not null default '',
+  subject text not null default 'Website message',
+  status text not null default 'new' check (status in ('new', 'replied', 'archived')),
+  source text not null default 'web_form' check (source in ('web_form', 'imap')),
+  external_message_id text unique,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  thread_id uuid not null references public.contact_threads(id) on delete cascade,
+  direction text not null check (direction in ('inbound', 'outbound')),
+  from_email text not null default '',
+  to_email text not null default '',
+  subject text not null default '',
+  body_text text not null default '',
+  body_html text,
+  message_id text unique,
+  admin_email text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists contact_messages_thread_id_idx on public.contact_messages(thread_id);
+create index if not exists contact_threads_status_idx on public.contact_threads(status);
+create index if not exists contact_threads_updated_idx on public.contact_threads(updated_at desc);
+
+create table if not exists public.newsletter_subscribers (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  source text not null default 'footer',
+  subscribed_at timestamptz not null default now(),
+  unsubscribed_at timestamptz,
+  welcome_sent_at timestamptz
+);
+
+create table if not exists public.mail_sync_state (
+  id text primary key default 'default',
+  last_uid bigint not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.api_rate_limits (
+  bucket_key text primary key,
+  hits int not null default 0,
+  expires_at timestamptz not null
+);
+
+alter table public.contact_threads enable row level security;
+alter table public.contact_messages enable row level security;
+alter table public.newsletter_subscribers enable row level security;
+alter table public.mail_sync_state enable row level security;
+alter table public.api_rate_limits enable row level security;
+
+drop policy if exists "Contact threads admin read" on public.contact_threads;
+create policy "Contact threads admin read"
+  on public.contact_threads for select using (public.is_admin());
+
+drop policy if exists "Contact threads admin write" on public.contact_threads;
+create policy "Contact threads admin write"
+  on public.contact_threads for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "Contact messages admin read" on public.contact_messages;
+create policy "Contact messages admin read"
+  on public.contact_messages for select using (public.is_admin());
+
+drop policy if exists "Contact messages admin write" on public.contact_messages;
+create policy "Contact messages admin write"
+  on public.contact_messages for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "Newsletter subscribers admin read" on public.newsletter_subscribers;
+create policy "Newsletter subscribers admin read"
+  on public.newsletter_subscribers for select using (public.is_admin());
+
+drop policy if exists "Newsletter subscribers admin write" on public.newsletter_subscribers;
+create policy "Newsletter subscribers admin write"
+  on public.newsletter_subscribers for all
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "Mail sync state admin" on public.mail_sync_state;
+create policy "Mail sync state admin"
+  on public.mail_sync_state for all
+  using (public.is_admin())
+  with check (public.is_admin());
