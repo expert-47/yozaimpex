@@ -68,25 +68,28 @@ export function SiteContentManager({
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "grid", gap: 28 }}>
-      <div className="box">
-        <h2 className="d" style={{ fontSize: 36 }}>
-          SEO Manager (Per Page)
-        </h2>
+    <form onSubmit={handleSubmit} className="adm-settings-stack">
+      <div className="adm-settings-card">
+        <h2>SEO by page</h2>
         <p className="mut">
-          Control meta titles, descriptions, keywords, and Open Graph images
-          across every public route.
+          Meta titles, descriptions, keywords, and Open Graph images for each
+          public route.
         </p>
 
-        <div className="bar2" style={{ padding: "8px 0 18px" }}>
+        <div
+          className="adm-mail-segment"
+          role="group"
+          aria-label="SEO page"
+          style={{ marginBottom: 18, flexWrap: "wrap" }}
+        >
           {SEO_PAGES.map((p) => (
             <button
               key={p.key}
               type="button"
-              className={`ch ${seoKey === p.key ? "on" : ""}`}
+              aria-pressed={seoKey === p.key}
               onClick={() => setSeoKey(p.key)}
             >
-              {p.label}
+              {p.label.replace(/\s*\([^)]*\)\s*/, "")}
             </button>
           ))}
         </div>
@@ -142,10 +145,12 @@ export function SiteContentManager({
         </div>
       </div>
 
-      <div className="box">
-        <h2 className="d" style={{ fontSize: 36 }}>
-          Storefront Copy &amp; Shipping Settings
-        </h2>
+      <div className="adm-settings-card">
+        <h2>Storefront &amp; shipping</h2>
+        <p className="mut">
+          Hero copy, tagline, shipping fees, and contact details shown across the
+          site.
+        </p>
 
         <div className="two-fields">
           <div>
@@ -315,9 +320,9 @@ export function SiteContentManager({
           type="submit"
           className="btn"
           disabled={saving}
-          style={{ marginTop: 24 }}
+          style={{ border: 0, marginTop: 24 }}
         >
-          {saving ? "Saving changes..." : "Save Site Content & SEO"}
+          {saving ? "Saving changes…" : "Save site content & SEO"}
         </button>
       </div>
     </form>

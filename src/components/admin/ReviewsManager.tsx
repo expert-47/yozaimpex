@@ -2,6 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import {
+  AdminSearchField,
+  AdminStat,
+  AdminStatGrid,
+  AdminToolbar,
+} from "@/components/admin/AdminToolbar";
 import { useStore } from "@/context/StoreContext";
 import {
   filterAndSortReviews,
@@ -84,20 +90,11 @@ export function ReviewsManager({
 
   return (
     <div className="adm-reviews-manager">
-      <div className="adm-review-summary" aria-label="Review summary">
-        <div>
-          <span>Total reviews</span>
-          <b>{reviews.length}</b>
-        </div>
-        <div>
-          <span>Customers reviewed</span>
-          <b>{reviewerCount}</b>
-        </div>
-        <div>
-          <span>Average rating</span>
-          <b>{averageRating}</b>
-        </div>
-      </div>
+      <AdminStatGrid label="Review summary">
+        <AdminStat title="Total reviews" value={reviews.length} />
+        <AdminStat title="Customers reviewed" value={reviewerCount} />
+        <AdminStat title="Average rating" value={averageRating} />
+      </AdminStatGrid>
 
       {error ? (
         <div className="err-banner" role="alert">
@@ -114,19 +111,14 @@ export function ReviewsManager({
         </div>
       ) : null}
 
-      <div className="adm-review-toolbar">
-        <div className="adm-review-search">
-          <label htmlFor="review-search">Search reviews</label>
-          <input
-            id="review-search"
-            className="fi"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="User, email, product or comment..."
-          />
-        </div>
-        <div className="adm-review-sort">
+      <AdminToolbar>
+        <AdminSearchField
+          id="review-search"
+          placeholder="User, email, product or comment…"
+          value={search}
+          onChange={setSearch}
+        />
+        <div className="adm-review-sort" style={{ minWidth: 200 }}>
           <label htmlFor="review-sort">Sort by</label>
           <select
             id="review-sort"
@@ -141,28 +133,26 @@ export function ReviewsManager({
             ))}
           </select>
         </div>
-      </div>
+      </AdminToolbar>
 
-      <p className="mut adm-review-result-count" aria-live="polite">
+      <p className="adm-mail-hint" aria-live="polite">
         Showing {visibleReviews.length} of {reviews.length} review
         {reviews.length === 1 ? "" : "s"}
       </p>
 
       {visibleReviews.length === 0 ? (
-        <div className="box adm-review-empty">
-          <p className="mut" style={{ margin: 0 }}>
-            {reviews.length
-              ? "No reviews match your search."
-              : "No customer reviews have been submitted yet."}
-          </p>
-        </div>
+        <p className="adm-review-empty mut" style={{ margin: 0 }}>
+          {reviews.length
+            ? "No reviews match your search."
+            : "No customer reviews have been submitted yet."}
+        </p>
       ) : (
-        <div className="adm-review-list">
+        <div className="adm-entity-list">
           {visibleReviews.map((review) => {
             const productName =
               productNames[review.productId] || `Product ${review.productId}`;
             return (
-              <article className="box adm-review-card" key={review.id}>
+              <article className="adm-entity-card adm-review-card" key={review.id}>
                 <div className="adm-review-card-head">
                   <div className="adm-review-customer">
                     <b>{review.userName}</b>

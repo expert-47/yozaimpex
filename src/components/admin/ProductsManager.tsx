@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
+import {
+  AdminStat,
+  AdminStatGrid,
+} from "@/components/admin/AdminToolbar";
 import { useForm, useWatch } from "react-hook-form";
 import Image from "next/image";
 import { CatalogImageField, checkCatalogImage, IMAGE_ACCEPT } from "./CatalogImageField";
@@ -198,11 +202,32 @@ export function ProductsManager({
     setEditorOpen(true);
   };
 
+  const stats = useMemo(() => {
+    let featured = 0;
+    let lowStock = 0;
+    for (const p of products) {
+      if (p.featured) featured++;
+      if ((p.stock ?? 0) <= 5) lowStock++;
+    }
+    return { total: products.length, featured, lowStock };
+  }, [products]);
+
   return (
-    <div className="adm-catalog-list">
+    <div className="adm-mail-manager">
+      <AdminStatGrid label="Catalog summary">
+        <AdminStat title="Products" value={stats.total} />
+        <AdminStat title="Featured" value={stats.featured} />
+        <AdminStat title="Low stock (≤5)" value={stats.lowStock} />
+      </AdminStatGrid>
+      <div className="adm-catalog-list">
       <div className="adm-catalog-toolbar">
-        <div><h2>Products</h2><p className="mut">{products.length} {products.length === 1 ? "product" : "products"}</p></div>
-        <button type="button" className="btn" onClick={() => { setEditingId(undefined); setEditingImageIndex(0); setSizeOptions([]); resetEditor(); setEditorOpen(true); }}>Add product</button>
+        <div>
+          <h2>Product catalog</h2>
+          <p className="mut">
+            Manage pricing, photos, sizes, and inventory for the shop.
+          </p>
+        </div>
+        <button type="button" className="btn" style={{ border: 0 }} onClick={() => { setEditingId(undefined); setEditingImageIndex(0); setSizeOptions([]); resetEditor(); setEditorOpen(true); }}>Add product</button>
       </div>
       {editorOpen && <CatalogDialog title={editingId ? "Edit product" : "Add product"} busy={uploading || isSubmitting || imagePending} onDismiss={() => setEditorOpen(false)}>
       <form className="adm-editor adm-dialog-form" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -411,6 +436,7 @@ export function ProductsManager({
         showToast("Product deleted");
         void onRefresh().catch(() => showToast("Deleted. Refresh the list to see the change."));
       }} />}
+      </div>
     </div>
   );
 }

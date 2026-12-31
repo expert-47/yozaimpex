@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import {
+  AdminStat,
+  AdminStatGrid,
+} from "@/components/admin/AdminToolbar";
 import { CatalogImageField } from "./CatalogImageField";
 import { CatalogDialog, ConfirmCatalogDelete } from "./CatalogDialog";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
@@ -94,11 +98,27 @@ export function CategoriesManager({
     }
   };
 
+  const activeCount = useMemo(
+    () => categories.filter((c) => c.active).length,
+    [categories]
+  );
+
   return (
-    <div className="adm-catalog-list">
+    <div className="adm-mail-manager">
+      <AdminStatGrid label="Category summary">
+        <AdminStat title="Active" value={activeCount} />
+        <AdminStat title="Hidden" value={categories.length - activeCount} />
+        <AdminStat title="Total" value={categories.length} />
+      </AdminStatGrid>
+      <div className="adm-catalog-list">
       <div className="adm-catalog-toolbar">
-        <div><h2>Categorys</h2><p className="mut">{categories.length} {categories.length === 1 ? "category" : "categorys"}</p></div>
-        <button type="button" className="btn" onClick={() => { setEditingId(undefined); resetEditor(); setEditorOpen(true); }}>Add category</button>
+        <div>
+          <h2>Categories</h2>
+          <p className="mut">
+            Sport cards, navigation order, and visibility on the shop.
+          </p>
+        </div>
+        <button type="button" className="btn" style={{ border: 0 }} onClick={() => { setEditingId(undefined); resetEditor(); setEditorOpen(true); }}>Add category</button>
       </div>
       {editorOpen && <CatalogDialog title={editingId ? "Edit category" : "Add category"} busy={isSubmitting || imagePending} onDismiss={() => setEditorOpen(false)}>
       <form className="adm-editor adm-dialog-form" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -218,13 +238,14 @@ export function CategoriesManager({
             </div>
           </div>
         ))}
-        {categories.length === 0 && <p className="adm-empty-catalog">No categorys yet. Add one to get started.</p>}
+        {categories.length === 0 && <p className="adm-empty-catalog">No categories yet. Add one to get started.</p>}
       </div>
       {deleteTarget && <ConfirmCatalogDelete kind="category" name={deleteTarget.name} onDismiss={() => setDeleteTarget(null)} onConfirm={async () => {
         await removeCategory(deleteTarget.id);
         showToast("Category deleted");
         void onRefresh().catch(() => showToast("Deleted. Refresh the list to see the change."));
       }} />}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import type {
   BlogPostDoc,
   CategoryDoc,
+  ContactMessageDoc,
+  ContactThreadDoc,
+  NewsletterSubscriberDoc,
   OrderDoc,
   OrderStatus,
   OrderStatusEvent,
@@ -143,8 +146,60 @@ export function mapPromotion(row: Record<string, unknown>): PromotionDoc {
     showOnHome: Boolean(row.show_on_home),
     sortOrder: Number(row.sort_order) || 0,
     imageUrl: row.image_url ? String(row.image_url) : undefined,
+    discountCode: row.discount_code ? String(row.discount_code) : undefined,
+    isNewsletterWelcome: Boolean(row.is_newsletter_welcome),
     createdAt: String(row.created_at || ""),
     updatedAt: String(row.updated_at || ""),
+  };
+}
+
+export function mapContactThread(row: Record<string, unknown>): ContactThreadDoc {
+  return {
+    id: String(row.id),
+    visitorName: String(row.visitor_name || ""),
+    visitorEmail: String(row.visitor_email || ""),
+    subject: String(row.subject || ""),
+    status:
+      row.status === "replied" || row.status === "archived"
+        ? row.status
+        : "new",
+    source: row.source === "imap" ? "imap" : "web_form",
+    externalMessageId: row.external_message_id
+      ? String(row.external_message_id)
+      : undefined,
+    createdAt: String(row.created_at || ""),
+    updatedAt: String(row.updated_at || ""),
+  };
+}
+
+export function mapContactMessage(row: Record<string, unknown>): ContactMessageDoc {
+  return {
+    id: String(row.id),
+    threadId: String(row.thread_id),
+    direction: row.direction === "outbound" ? "outbound" : "inbound",
+    fromEmail: String(row.from_email || ""),
+    toEmail: String(row.to_email || ""),
+    subject: String(row.subject || ""),
+    bodyText: String(row.body_text || ""),
+    bodyHtml: row.body_html ? String(row.body_html) : undefined,
+    messageId: row.message_id ? String(row.message_id) : undefined,
+    adminEmail: row.admin_email ? String(row.admin_email) : undefined,
+    createdAt: String(row.created_at || ""),
+  };
+}
+
+export function mapNewsletterSubscriber(
+  row: Record<string, unknown>
+): NewsletterSubscriberDoc {
+  return {
+    id: String(row.id),
+    email: String(row.email || ""),
+    source: String(row.source || "footer"),
+    subscribedAt: String(row.subscribed_at || ""),
+    unsubscribedAt: row.unsubscribed_at
+      ? String(row.unsubscribed_at)
+      : undefined,
+    welcomeSentAt: row.welcome_sent_at ? String(row.welcome_sent_at) : undefined,
   };
 }
 

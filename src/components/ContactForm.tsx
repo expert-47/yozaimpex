@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
 import { MagneticButton } from "@/components/MotionPrimitives";
@@ -9,26 +10,52 @@ interface ContactFormValues {
   name: string;
   email: string;
   message: string;
+  company: string;
 }
 
 export function ContactForm() {
   const { showToast } = useStore();
+  const [sending, setSending] = useState(false);
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<ContactFormValues>({
-    defaultValues: { name: "", email: "", message: "" },
+    defaultValues: { name: "", email: "", message: "", company: "" },
   });
 
-  const onSubmit = () => {
-    showToast("Message sent ✓");
-    reset();
+  const onSubmit = async (values: ContactFormValues) => {
+    setSending(true);
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Could not send your message.");
+      }
+      showToast("Message sent ✓");
+      reset();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not send your message.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
     <form className="box" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <input
+        type="text"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: "absolute", left: -9999, opacity: 0, height: 0 }}
+        {...register("company")}
+      />
       <FieldLabel htmlFor="n" label="Name" required />
       <input
         className={`fi ${errors.name ? "fi-err" : ""}`}
@@ -71,8 +98,9 @@ export function ContactForm() {
         type="submit"
         className="btn"
         style={{ border: 0, marginTop: 20 }}
+        disabled={sending}
       >
-        Send message
+        {sending ? "Sending…" : "Send message"}
       </MagneticButton>
     </form>
   );

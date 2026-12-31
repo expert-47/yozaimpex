@@ -16,15 +16,37 @@ export function Footer() {
   const pathname = usePathname();
   const accountHref = user ? "/profile" : "/login";
   const [email, setEmail] = useState("");
+  const [subscribing, setSubscribing] = useState(false);
 
   if (pathname?.startsWith("/admin")) {
     return null;
   }
 
-  const handleSubscribe = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubscribe = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    showToast("Thanks for subscribing ✓");
-    setEmail("");
+    const clean = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      showToast("Enter a valid email address.");
+      return;
+    }
+    setSubscribing(true);
+    try {
+      const res = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: clean }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Could not subscribe.");
+      }
+      showToast("Thanks for subscribing ✓");
+      setEmail("");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not subscribe.");
+    } finally {
+      setSubscribing(false);
+    }
   };
 
   return (
@@ -48,8 +70,13 @@ export function Footer() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <MagneticButton type="submit" className="btn" style={{ border: 0 }}>
-            Subscribe
+          <MagneticButton
+            type="submit"
+            className="btn"
+            style={{ border: 0 }}
+            disabled={subscribing}
+          >
+            {subscribing ? "…" : "Subscribe"}
           </MagneticButton>
         </form>
       </div>

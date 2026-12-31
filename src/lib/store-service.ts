@@ -3,6 +3,10 @@ import { GUIDE_POSTS } from "@/data/guides";
 import type {
   BlogPostDoc,
   CategoryDoc,
+  ContactMessageDoc,
+  ContactThreadDoc,
+  ContactThreadStatus,
+  NewsletterSubscriberDoc,
   OrderDoc,
   OrderStatus,
   OrderStatusEvent,
@@ -16,6 +20,9 @@ import type {
 import {
   mapBlog,
   mapCategory,
+  mapContactMessage,
+  mapContactThread,
+  mapNewsletterSubscriber,
   mapOrder,
   mapProduct,
   mapProfile,
@@ -42,7 +49,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentDoc = {
   saleBannerTitle: "Season sale\nup to 40% off",
   freeShippingThreshold: 75,
   flatShippingFee: 6,
-  contactEmail: "hello@yozaimpex.com",
+  contactEmail: "contact@yozaimpex.com",
   // Intentionally blank until a real business number/address is entered in
   // Admin > SEO & content. The storefront hides empty/placeholder contact
   // details instead of publishing fake ones.
@@ -772,8 +779,17 @@ export async function savePromotion(
     show_on_home: input.showOnHome,
     sort_order: input.sortOrder,
     image_url: input.imageUrl?.trim() || null,
+    discount_code: input.discountCode?.trim() || null,
+    is_newsletter_welcome: input.isNewsletterWelcome,
     updated_at: now,
   };
+
+  if (input.isNewsletterWelcome) {
+    await supabase
+      .from("promotions")
+      .update({ is_newsletter_welcome: false })
+      .neq("id", existingId || "00000000-0000-0000-0000-000000000000");
+  }
 
   if (existingId) {
     const { error } = await supabase
@@ -941,4 +957,70 @@ export async function seedInitialCatalogAndContent(): Promise<{
     categoriesSeeded: categories.length,
     promotionsSeeded: promoCount ?? 0,
   };
+}
+
+// ---------- Contact inbox & newsletter ----------
+export async function fetchAllContactThreads(): Promise<ContactThreadDoc[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("contact_threads")
+    .select("*")
+    .order("updated_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map(mapContactThread);
+}
+
+export async function fetchContactMessages(
+  threadId: string
+): Promise<ContactMessageDoc[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("contact_messages")
+    .select("*")
+    .eq("thread_id", threadId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map(mapContactMessage);
+}
+
+export async function updateContactThreadStatus(
+  threadId: string,
+  status: ContactThreadStatus
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("contact_threads")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", threadId);
+  if (error) throw new Error(error.message);
+}
+
+export async function fetchAllNewsletterSubscribers(): Promise<
+  NewsletterSubscriberDoc[]
+> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("newsletter_subscribers")
+    .select("*")
+    .order("subscribed_at", { ascending: false });
+  if (error || !data) return [];
+  return data.map(mapNewsletterSubscriber);
+}
+
+export async function unsubscribeNewsletter(email: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("newsletter_subscribers")
+    .update({ unsubscribed_at: new Date().toISOString() })
+    .eq("email", email.trim().toLowerCase());
+  if (error) throw new Error(error.message);
+}
+
+export async function removeNewsletterSubscriber(id: string): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("newsletter_subscribers")
+    .delete()
+    .eq("id", id);
+  if (error) throw new Error(error.message);
 }

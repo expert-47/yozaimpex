@@ -3,6 +3,13 @@
 import { useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
+import {
+  AdminSearchField,
+  AdminSegmentedControl,
+  AdminStat,
+  AdminStatGrid,
+  AdminToolbar,
+} from "@/components/admin/AdminToolbar";
 import { formatPrice } from "@/lib/money";
 import { setUserDisabled, updateUserRole } from "@/lib/store-service";
 import {
@@ -128,244 +135,196 @@ export function UsersManager({
     }
   };
 
-  return (
-    <div style={{ display: "grid", gap: 20 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-          alignItems: "center",
-        }}
-      >
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className={`ch ${filter === "all" ? "on" : ""}`}
-            onClick={() => setFilter("all")}
-          >
-            All ({counts.all})
-          </button>
-          <button
-            type="button"
-            className={`ch ${filter === "customers" ? "on" : ""}`}
-            onClick={() => setFilter("customers")}
-          >
-            Customers ({counts.customers})
-          </button>
-          <button
-            type="button"
-            className={`ch ${filter === "admins" ? "on" : ""}`}
-            onClick={() => setFilter("admins")}
-          >
-            Admins ({counts.admins})
-          </button>
-          <button
-            type="button"
-            className={`ch ${filter === "suspended" ? "on" : ""}`}
-            onClick={() => setFilter("suspended")}
-          >
-            Suspended ({counts.suspended})
-          </button>
-        </div>
+  const filterOptions: { id: UserFilter; label: string }[] = [
+    { id: "all", label: `All (${counts.all})` },
+    { id: "customers", label: `Customers (${counts.customers})` },
+    { id: "admins", label: `Admins (${counts.admins})` },
+    { id: "suspended", label: `Suspended (${counts.suspended})` },
+  ];
 
-        <input
-          className="fi"
-          style={{ width: "min(100%, 280px)", minHeight: 44 }}
-          type="search"
-          placeholder="Search name or email..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+  return (
+    <div className="adm-mail-manager">
+      <AdminStatGrid label="Account summary">
+        <AdminStat title="Customers" value={counts.customers} />
+        <AdminStat title="Admins" value={counts.admins} />
+        <AdminStat title="Suspended" value={counts.suspended} />
+      </AdminStatGrid>
+
+      <AdminToolbar>
+        <AdminSegmentedControl
+          ariaLabel="Filter accounts"
+          options={filterOptions}
+          value={filter}
+          onChange={setFilter}
         />
-      </div>
+        <AdminSearchField
+          id="adm-user-search"
+          placeholder="Search name or email…"
+          value={search}
+          onChange={setSearch}
+        />
+      </AdminToolbar>
+
+      <p className="adm-mail-hint" aria-live="polite">
+        Showing {filteredUsers.length} account
+        {filteredUsers.length === 1 ? "" : "s"}
+      </p>
 
       {filteredUsers.length === 0 ? (
-        <div className="box">
-          <p className="mut" style={{ margin: 0 }}>
-            No registered user accounts match the current filter.
-          </p>
-        </div>
+        <p className="adm-review-empty mut" style={{ margin: 0 }}>
+          No registered accounts match this filter.
+        </p>
       ) : (
-        filteredUsers.map((u) => {
-          const userOrders = ordersByUser.get(u.uid) ?? [];
-          const totalSpent = userOrders
-            .filter((o) => o.status !== "cancelled")
-            .reduce((sum, o) => sum + o.total, 0);
-          const isSelf = u.uid === currentUser?.uid;
-          const expanded = expandedUid === u.uid;
+        <div className="adm-entity-list">
+          {filteredUsers.map((u) => {
+            const userOrders = ordersByUser.get(u.uid) ?? [];
+            const totalSpent = userOrders
+              .filter((o) => o.status !== "cancelled")
+              .reduce((sum, o) => sum + o.total, 0);
+            const isSelf = u.uid === currentUser?.uid;
+            const expanded = expandedUid === u.uid;
 
-          return (
-            <div key={u.uid} className="box">
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  gap: 16,
-                  flexWrap: "wrap",
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <b style={{ fontSize: 18 }}>{u.displayName}</b>
-                    <span
-                      className="pill-badge"
-                      style={{
-                        background: u.role === "admin" ? "#2D4BFF" : "#F4F1EA",
-                        color: u.role === "admin" ? "#fff" : "#0E1116",
-                      }}
-                    >
-                      {u.role === "admin" ? "ADMIN" : "CUSTOMER"}
-                    </span>
-                    <span
-                      className="pill-badge"
-                      style={{ background: "#E6ECFF", color: "#1B3FD8" }}
-                    >
-                      {u.authProvider === "google" ? "Google" : "Email"}
-                    </span>
-                    {u.disabled ? (
+            return (
+              <article key={u.uid} className="adm-entity-card">
+                <div className="adm-entity-head">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="adm-badge-row">
+                      <h3 className="adm-entity-title" style={{ margin: 0 }}>
+                        {u.displayName}
+                      </h3>
                       <span
                         className="pill-badge"
-                        style={{ background: "#FEE2E2", color: "#991B1B" }}
-                      >
-                        Suspended
-                      </span>
-                    ) : null}
-                    {isSelf ? (
-                      <span
-                        className="pill-badge"
-                        style={{ background: "#D6FF3F", color: "#0E1116" }}
-                      >
-                        You
-                      </span>
-                    ) : null}
-                  </div>
-
-                  <p className="mut" style={{ margin: "6px 0 0", fontSize: 14 }}>
-                    {u.email} · Joined{" "}
-                    {u.createdAt
-                      ? new Date(u.createdAt).toLocaleDateString()
-                      : "—"}
-                    {" · "}
-                    <b>{userOrders.length}</b> order
-                    {userOrders.length === 1 ? "" : "s"} (${totalSpent} spent)
-                  </p>
-
-                  {u.savedAddress?.address ? (
-                    <p
-                      className="mut"
-                      style={{ margin: "4px 0 0", fontSize: 13 }}
-                    >
-                      Saved address: {u.savedAddress.address},{" "}
-                      {u.savedAddress.city} {u.savedAddress.postalCode}
-                    </p>
-                  ) : null}
-                </div>
-
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className="ch"
-                    onClick={() =>
-                      setExpandedUid(expanded ? null : u.uid)
-                    }
-                  >
-                    {expanded
-                      ? "Hide orders"
-                      : `View orders (${userOrders.length})`}
-                  </button>
-
-                  {!isSelf ? (
-                    <>
-                      <button
-                        type="button"
-                        className="ch"
-                        disabled={busyUid === u.uid}
-                        onClick={() => handleToggleRole(u)}
-                      >
-                        {u.role === "admin"
-                          ? "Make Customer"
-                          : "Promote to Admin"}
-                      </button>
-                      <button
-                        type="button"
-                        className="ch"
-                        disabled={busyUid === u.uid}
-                        onClick={() => handleToggleDisabled(u)}
                         style={{
-                          color: u.disabled ? "#065F46" : "#991B1B",
-                          borderColor: u.disabled ? "#A7F3D0" : "#FCA5A5",
+                          background: u.role === "admin" ? "#2D4BFF" : "#EFF1F5",
+                          color: u.role === "admin" ? "#fff" : "#0E1116",
                         }}
                       >
-                        {u.disabled ? "Reactivate" : "Suspend"}
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-              </div>
-
-              {expanded ? (
-                <div
-                  style={{
-                    marginTop: 16,
-                    paddingTop: 14,
-                    borderTop: "1px solid #e3dfd3",
-                    display: "grid",
-                    gap: 10,
-                  }}
-                >
-                  {userOrders.length === 0 ? (
-                    <p className="mut" style={{ margin: 0, fontSize: 14 }}>
-                      No orders linked to {u.email} yet.
+                        {u.role === "admin" ? "Admin" : "Customer"}
+                      </span>
+                      <span
+                        className="pill-badge"
+                        style={{ background: "#E6ECFF", color: "#1B3FD8" }}
+                      >
+                        {u.authProvider === "google" ? "Google" : "Email"}
+                      </span>
+                      {u.disabled ? (
+                        <span
+                          className="pill-badge"
+                          style={{ background: "#FEE2E2", color: "#991B1B" }}
+                        >
+                          Suspended
+                        </span>
+                      ) : null}
+                      {isSelf ? (
+                        <span
+                          className="pill-badge"
+                          style={{ background: "#D6FF3F", color: "#0E1116" }}
+                        >
+                          You
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="adm-entity-meta">
+                      <a href={`mailto:${u.email}`}>{u.email}</a>
+                      {" · Joined "}
+                      {u.createdAt
+                        ? new Date(u.createdAt).toLocaleDateString()
+                        : "—"}
+                      {" · "}
+                      <b>{userOrders.length}</b> order
+                      {userOrders.length === 1 ? "" : "s"} (
+                      {formatPrice(totalSpent)} spent)
                     </p>
-                  ) : (
-                    userOrders.map((order) => {
-                      const meta = ORDER_STATUS_META[order.status];
-                      return (
-                        <div
-                          key={order.id}
+                    {u.savedAddress?.address ? (
+                      <p className="adm-entity-meta" style={{ marginTop: 4 }}>
+                        Saved address: {u.savedAddress.address},{" "}
+                        {u.savedAddress.city} {u.savedAddress.postalCode}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="adm-mail-detail-actions">
+                    <button
+                      type="button"
+                      className="ch"
+                      onClick={() => setExpandedUid(expanded ? null : u.uid)}
+                    >
+                      {expanded
+                        ? "Hide orders"
+                        : `Orders (${userOrders.length})`}
+                    </button>
+                    {!isSelf ? (
+                      <>
+                        <button
+                          type="button"
+                          className="ch"
+                          disabled={busyUid === u.uid}
+                          onClick={() => void handleToggleRole(u)}
+                        >
+                          {u.role === "admin"
+                            ? "Make customer"
+                            : "Make admin"}
+                        </button>
+                        <button
+                          type="button"
+                          className="ch"
+                          disabled={busyUid === u.uid}
+                          onClick={() => void handleToggleDisabled(u)}
                           style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: 12,
-                            flexWrap: "wrap",
-                            padding: "10px 12px",
-                            borderRadius: 12,
-                            background: "#F4F1EA",
+                            color: u.disabled ? "#065F46" : "#991B1B",
+                            borderColor: u.disabled ? "#A7F3D0" : "#FCA5A5",
                           }}
                         >
-                          <div>
-                            <b>{order.orderNumber}</b> ·{" "}
-                            {formatPrice(order.total)} · {order.items.length} item
-                            {order.items.length === 1 ? "" : "s"}
-                            <div className="mut" style={{ fontSize: 12 }}>
-                              {new Date(order.createdAt).toLocaleString("en-GB")}
-                            </div>
-                          </div>
-                          <span
-                            className="pill-badge"
-                            style={{ background: meta.bg, color: meta.color }}
-                          >
-                            {meta.label}
-                          </span>
-                        </div>
-                      );
-                    })
-                  )}
+                          {u.disabled ? "Reactivate" : "Suspend"}
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
                 </div>
-              ) : null}
-            </div>
-          );
-        })
+
+                {expanded ? (
+                  <>
+                    <div className="adm-entity-divider" />
+                    <div className="adm-entity-inset">
+                      {userOrders.length === 0 ? (
+                        <p className="mut" style={{ margin: 0, fontSize: 14 }}>
+                          No orders linked to {u.email} yet.
+                        </p>
+                      ) : (
+                        userOrders.map((order) => {
+                          const meta = ORDER_STATUS_META[order.status];
+                          return (
+                            <div key={order.id} className="adm-entity-inset-row">
+                              <div>
+                                <b>{order.orderNumber}</b> ·{" "}
+                                {formatPrice(order.total)} · {order.items.length}{" "}
+                                item
+                                {order.items.length === 1 ? "" : "s"}
+                                <div className="mut" style={{ fontSize: 12 }}>
+                                  {new Date(order.createdAt).toLocaleString(
+                                    "en-GB"
+                                  )}
+                                </div>
+                              </div>
+                              <span
+                                className="pill-badge"
+                                style={{
+                                  background: meta.bg,
+                                  color: meta.color,
+                                }}
+                              >
+                                {meta.label}
+                              </span>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
       )}
     </div>
   );

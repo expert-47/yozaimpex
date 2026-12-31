@@ -95,3 +95,12 @@ Avatar uploads go to the `media` bucket under `avatars/<user-id>/`. If your proj
 - Reviews are public read-only content. Only the signed-in user can insert their own review, and only an admin can delete a review. Product average rating and review count are maintained by the database trigger.
 - Administrators can open **Reviews** in the admin sidebar (`/admin/reviews`) to see all reviews, search by customer/email/product/comment, sort by customer/date/rating, and delete reviews after confirmation.
 - If this project already has the original `reviews` table, run **section 4** of `supabase/schema.sql` in the SQL Editor to add the idempotent constraints, indexes, policies, and rating-trigger upgrade. Re-running the complete schema file is also supported. The new comment check is non-destructive for legacy rows; any old blank/overlong reviews can be removed from `/admin/reviews`.
+
+## 10. Contact form, newsletter & mail (Vercel env)
+Storefront **Contact** and footer **Subscribe** call `/api/contact` and `/api/subscribe`. They need Namecheap SMTP/IMAP variables (see `.env.example`) on Vercel and in local `.env.local`.
+
+1. Run **section 10** at the end of `supabase/schema.sql` in the SQL Editor (contact threads/messages, newsletter subscribers, rate limits, promotion `discount_code` / `is_newsletter_welcome` columns).
+2. Set `SMTP_*`, `MAIL_FROM`, `CONTACT_TO_EMAIL`, `IMAP_*`, and rate-limit env vars on Vercel (never commit passwords).
+3. In **Admin → Promotions**, set a **Discount code** and tick **Use this promotion for new newsletter subscribers** on one active campaign.
+4. **Admin → Contact inbox** (`/admin/inbox`): view threads, **Sync IMAP inbox**, reply, compose, archive.
+5. **Admin → Subscribers** (`/admin/subscribers`): list signups, broadcast (up to 200 active), or email one person.
