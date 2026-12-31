@@ -1,5 +1,12 @@
 import { slugify } from "@/lib/text-utils";
 
+export {
+  hasRealAddress,
+  hasRealEmail,
+  hasRealPhone,
+  phoneHref,
+} from "@/lib/contact-utils";
+
 /**
  * Central site configuration for SEO, structured data and shared links.
  *
@@ -70,29 +77,6 @@ export function productPath(
 
 export function absoluteProductUrl(product: ProductPathInput & { name?: string }): string {
   return absoluteUrl(productPath(product));
-}
-
-/**
- * True only for a plausible, real phone number. Placeholder values such as
- * "+00 000 000 0000" (the old default) are rejected so they are never
- * rendered on the site or in structured data.
- */
-export function hasRealPhone(value?: string | null): boolean {
-  if (!value) return false;
-  const digits = value.replace(/\D/g, "");
-  if (digits.length < 10 || digits.length > 15) return false;
-  if (/^0+$/.test(digits)) return false;
-  if (/(\d)\1{6,}/.test(digits)) return false;
-  return true;
-}
-
-export function hasRealAddress(value?: string | null): boolean {
-  if (!value || !value.trim()) return false;
-  return !/sample\s*street|your\s+city|placeholder/i.test(value);
-}
-
-export function hasRealEmail(value?: string | null): boolean {
-  return Boolean(value && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()));
 }
 
 /** Social profile URLs that are safe to publish in footer/schema. */
