@@ -13,10 +13,13 @@ export function FeaturedDropCard({
   product,
   showReviews = true,
   className,
+  onQuickAdd,
 }: {
   product: StoreProduct;
   showReviews?: boolean;
   className?: string;
+  /** Replaces the default add-and-toast behaviour. */
+  onQuickAdd?: (from: DOMRect) => void;
 }) {
   const { addItem, showToast } = useStore();
 
@@ -24,7 +27,8 @@ export function FeaturedDropCard({
     e.preventDefault();
     e.stopPropagation();
     addItem(product.id, 1);
-    showToast("Added to cart ✓");
+    if (onQuickAdd) onQuickAdd(e.currentTarget.getBoundingClientRect());
+    else showToast("Added to cart ✓");
   };
 
   return (

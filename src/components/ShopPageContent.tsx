@@ -1,8 +1,14 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
+import styles from "@/components/shop/ShopMotion.module.css";
 import { FeaturedDropCard } from "@/components/FeaturedDropCard";
+import { CartDrawer } from "@/components/shop/CartDrawer";
+import { FlyingBall, type Flight } from "@/components/shop/FlyingBall";
+import { ProductFocus } from "@/components/shop/ProductFocus";
+import { SportBall } from "@/components/shop/SportBall";
 import { ShopPagination } from "@/components/ShopPagination";
 import { useStore } from "@/context/StoreContext";
 import { formatPrice } from "@/lib/money";
@@ -56,9 +62,19 @@ export function ShopPageContent({
   );
 
   const filters = useMemo(() => readShopFilters(searchParams), [searchParams]);
+  // Instant sport switching on this page. It stays in component state because
+  // /shop?cat= redirects to the category page.
+  const [sport, setSport] = useState("All");
+  const [focus, setFocus] = useState<{ id: string; from: DOMRect | null } | null>(null);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [bagOpen, setBagOpen] = useState(false);
+  const reduced = useReducedMotion();
   const allResults = useMemo(
-    () => filterShopProducts(products, filters),
-    [products, filters]
+    () =>
+      filterShopProducts(products, filters).filter(
+        (p) => sport === "All" || p.category === sport
+      ),
+    [products, filters, sport]
   );
   const pagination = useMemo(
     () => paginateShopResults(allResults, filters.page),
@@ -231,8 +247,49 @@ export function ShopPageContent({
     });
   }
 
+  const sports = [...new Set(products.map((p) => p.category))];
+
+  function pickSport(next: string) {
+    setSport(next);
+    if (filters.page > 1) set("page", "");
+  }
+
+  function fly(product: StoreProduct, from: DOMRect) {
+    if (reduced) setBagOpen(true);
+    else setFlight((last) => ({ key: (last?.key ?? 0) + 1, sport: product.category, from }));
+  }
+
+  /** A plain click opens the focus view; modified clicks still follow the link. */
+  function openFocus(event: MouseEvent<HTMLLIElement>, id: string) {
+    const target = event.target as HTMLElement;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (target.closest("button")) return;
+    event.preventDefault();
+    const media = event.currentTarget.querySelector(".drop-card-media");
+    setFocus({ id, from: media?.getBoundingClientRect() ?? null });
+  }
+
   return (
     <div className="shop-workspace">
+      <div className={styles.sports} role="group" aria-label="Quick sport filter">
+        {["All", ...sports].map((name) => (
+          <button key={name} type="button" aria-pressed={sport === name} onClick={() => pickSport(name)}>
+            {sport === name && (
+              <motion.span layoutId="sport-pill" className={styles.pill} transition={{ type: "spring", stiffness: 380, damping: 30 }} />
+            )}
+            {name !== "All" && (
+              <motion.span
+                className={styles.ball}
+                animate={{ rotate: sport === name && !reduced ? 720 : 0 }}
+                transition={{ duration: 0.8 }}
+              >
+                <SportBall sport={name} />
+              </motion.span>
+            )}
+            <span>{name === "All" ? "All sports" : name}</span>
+          </button>
+        ))}
+      </div>
       <div className="shop-layout">
         <button
           type="button"
@@ -489,16 +546,29 @@ export function ShopPageContent({
 
           {results.length > 0 ? (
             <>
-              <ul className="shop-product-grid">
-                {results.map((product) => (
-                  <li key={product.id}>
-                    <FeaturedDropCard
-                      product={product}
-                      showReviews={false}
-                      className="shop-card"
-                    />
-                  </li>
-                ))}
+              <ul className={`shop-product-grid ${styles.grid}`}>
+                <AnimatePresence mode="popLayout">
+                  {results.map((product, i) => (
+                    <motion.li
+                      key={product.id}
+                      layout={!reduced}
+                      initial={reduced ? false : { opacity: 0, y: 70, rotateX: -35 }}
+                      whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      exit={{ opacity: 0, scale: 0.6 }}
+                      whileHover={reduced ? undefined : { y: -10 }}
+                      transition={{ type: "spring", stiffness: 180, damping: 20, delay: (i % 4) * 0.07 }}
+                      onClickCapture={(event) => openFocus(event, product.id)}
+                    >
+                      <FeaturedDropCard
+                        product={product}
+                        showReviews={false}
+                        className="shop-card"
+                        onQuickAdd={(from) => fly(product, from)}
+                      />
+                    </motion.li>
+                  ))}
+                </AnimatePresence>
               </ul>
               <ShopPagination
                 page={pagination.page}
@@ -523,6 +593,22 @@ export function ShopPageContent({
           )}
         </section>
       </div>
+
+      {focus ? (
+        <ProductFocus
+          products={results}
+          id={focus.id}
+          from={focus.from}
+          onSelect={(id) => setFocus({ id, from: null })}
+          onClose={() => setFocus(null)}
+          onAdd={(product, from) => {
+            setFocus(null);
+            fly(product, from);
+          }}
+        />
+      ) : null}
+      <FlyingBall flight={flight} onLand={() => { setFlight(null); setBagOpen(true); }} />
+      <CartDrawer open={bagOpen} onClose={() => setBagOpen(false)} />
     </div>
   );
 }
