@@ -118,7 +118,6 @@ export function ProductDetailClient({
   const [activeThumbIdx, setActiveThumbIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState(0);
   const [selectedSize, setSelectedSize] = useState("M");
-  const [qty, setQty] = useState(1);
 
   const related = useMemo(() => {
     if (relatedProducts && relatedProducts.length > 0) return relatedProducts;
@@ -155,7 +154,6 @@ export function ProductDetailClient({
         price: product.price,
         colour: colorOptions[selectedColor]?.name,
         size: sizeOptions.includes(selectedSize) ? selectedSize : sizeOptions[0],
-        quantity: qty,
       })
     : "/contact";
 
@@ -342,36 +340,11 @@ export function ProductDetailClient({
               </>
             ) : null}
 
-            <div
-              style={{
-                display: "flex",
-                gap: 14,
-                alignItems: "center",
-                flexWrap: "wrap",
-                margin: "24px 0",
-              }}
-            >
-              <div className="qt">
-                <button
-                  type="button"
-                  aria-label="Less"
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                >
-                  −
-                </button>
-                <b style={{ minWidth: 28, textAlign: "center" }}>{qty}</b>
-                <button
-                  type="button"
-                  aria-label="More"
-                  onClick={() => setQty((q) => q + 1)}
-                >
-                  +
-                </button>
-              </div>
+            <div style={{ margin: "24px 0" }}>
               <MagneticLink
                 href={enquiryHref}
                 className="btn"
-                style={{ border: 0, flex: 1, justifyContent: "center", minWidth: 200 }}
+                style={{ border: 0, width: "100%", justifyContent: "center" }}
               >
                 Enquire now to order
               </MagneticLink>

@@ -18,6 +18,15 @@ export default function ShippingReturnsPage() {
         description="Delivery information, your UK cancellation and returns rights, and what to do if something arrives damaged or incorrect."
       />
       <div className="prose">
+        <h2>How to place an order</h2>
+        <p>
+          Orders are placed directly with our team rather than through an online
+          shopping cart. Tap <strong>Enquire now</strong> on any product, or use
+          our <Link href="/contact">contact page</Link> and tell us the product,
+          size, colour and quantity you need. We will confirm stock, the
+          delivery charge, your delivery address and payment details with you
+          before your order is finalised.
+        </p>
         <h2>Delivery charges and times</h2>
         <p>
           Standard UK delivery is £6, and it is free on orders over £75. Our
