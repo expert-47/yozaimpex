@@ -23,7 +23,7 @@ export default function PrivacyPage() {
         <h2>How we use your information</h2>
         <p>We use this information to manage accounts, fulfill orders, send order and account messages, respond to support requests, and protect the store from misuse. If you sign in with Google, we receive the account information needed to sign you in and set up your store profile.</p>
         <h2>Cookies and browser storage</h2>
-        <p>We use cookies and browser storage to keep you signed in and remember your cart. You can clear or block stored data in your browser settings, but some features may stop working as expected.</p>
+        <p>We use cookies and browser storage to keep you signed in. You can clear or block stored data in your browser settings, but some features may stop working as expected.</p>
         <h2>Who we share information with</h2>
         <p>We may share relevant details with providers that help us run the store, authenticate accounts, process payments where applicable, or deliver orders. We may also disclose information when legally required.</p>
         <h2>Retention and your choices</h2>

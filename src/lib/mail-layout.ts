@@ -179,7 +179,7 @@ export function emailDiscountCode(code: string, subtitle?: string): string {
       <td align="center" style="border-radius:16px;background:linear-gradient(135deg,${BRAND.heat},${BRAND.navyDeep});padding:28px 24px;">
         ${sub}
         <p style="margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.12em;color:${BRAND.volt};">${escapeHtml(code)}</p>
-        <p style="margin:12px 0 0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;color:rgba(255,255,255,0.75);">Apply at checkout on your first order</p>
+        <p style="margin:12px 0 0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;color:rgba(255,255,255,0.75);">Mention this code when you enquire to order</p>
       </td>
     </tr>
   </table>`;

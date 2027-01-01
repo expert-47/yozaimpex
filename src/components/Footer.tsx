@@ -172,7 +172,7 @@ export function Footer() {
               <Link href={accountHref}>My account</Link>
             </li>
             <li>
-              <Link href="/cart">Cart</Link>
+              <Link href="/contact">Enquire to order</Link>
             </li>
           </ul>
         </div>
@@ -189,16 +189,7 @@ export function Footer() {
             <li>
               <Link href="/shipping-returns">Shipping &amp; returns</Link>
             </li>
-            <li>
-            </li>
           </ul>
-          <h3 style={{ marginTop: 24 }}>WE ACCEPT</h3>
-          <div className="pay">
-            <span>VISA</span>
-            <span>MASTERCARD</span>
-            <span>PAYPAL</span>
-            <span>COD</span>
-          </div>
         </div>
       </div>
 

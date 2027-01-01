@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import type { MouseEvent } from "react";
 import { SmartImage } from "@/components/MotionPrimitives";
-import { useStore } from "@/context/StoreContext";
 import { getGradientStyle } from "@/data/catalog";
 import { formatPrice } from "@/lib/money";
+import { buildEnquiryHref } from "@/lib/product-enquiry";
 import { productPath } from "@/lib/site-config";
 import type { StoreProduct } from "@/types/store";
 
@@ -18,20 +17,8 @@ export function FeaturedDropCard({
   showReviews?: boolean;
   className?: string;
 }) {
-  const { addItem, showToast } = useStore();
-
-  const handleQuickAdd = (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    addItem(product.id, 1);
-    showToast("Added to cart ✓");
-  };
-
   return (
-    <Link
-      href={productPath(product)}
-      className={className ? `drop-card ${className}` : "drop-card"}
-    >
+    <div className={className ? `drop-card ${className}` : "drop-card"}>
       <div
         className="drop-card-media"
         style={{ background: getGradientStyle(product.imageIndex) }}
@@ -53,17 +40,21 @@ export function FeaturedDropCard({
           </span>
         ) : null}
         {product.tag ? <em className="drop-card-tag">{product.tag}</em> : null}
-        <button
-          type="button"
+        <Link
+          href={productPath(product)}
+          className="drop-card-media-link"
+          aria-label={`View ${product.name}`}
+        />
+        <Link
+          href={buildEnquiryHref({ name: product.name, price: product.price })}
           className="drop-card-quick"
-          onClick={handleQuickAdd}
-          aria-label={`Add ${product.name} to cart`}
+          aria-label={`Enquire about ordering ${product.name}`}
         >
-          <span aria-hidden="true">+</span>
-          <span className="drop-card-quick-label">Quick add</span>
-        </button>
+          <span aria-hidden="true">✉</span>
+          <span className="drop-card-quick-label">Enquire now</span>
+        </Link>
       </div>
-      <div className="drop-card-body">
+      <Link href={productPath(product)} className="drop-card-body">
         <span className="drop-card-cat mut">{product.category}</span>
         <h3 className="drop-card-title">{product.name}</h3>
         {showReviews && product.reviewCount > 0 && product.rating > 0 ? (
@@ -83,7 +74,7 @@ export function FeaturedDropCard({
             <s className="mut">{formatPrice(product.oldPrice)}</s>
           ) : null}
         </p>
-      </div>
-    </Link>
+      </Link>
+    </div>
   );
 }

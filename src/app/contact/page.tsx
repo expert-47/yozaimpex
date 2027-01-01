@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { SocialLinks } from "@/components/SocialIcons";
 import { generateSeoMetadata } from "@/lib/page-metadata";
 import { fetchSiteContentServer } from "@/lib/server-store";
+import { parseEnquiryDetails } from "@/lib/product-enquiry";
 import {
   hasRealAddress,
   hasRealEmail,
@@ -13,11 +14,28 @@ export async function generateMetadata() {
   return generateSeoMetadata("contact", "/contact", {
     title: "Contact Yozaimpex",
     description:
-      "Questions about an order, a cricket bat size or a team kit quote? Contact the Yozaimpex team — we reply within one business day.",
+      "Enquire about a product or place an order directly with the Yozaimpex team. Questions about sizing, delivery or team kit quotes? We reply within one business day.",
   });
 }
 
-export default async function ContactPage() {
+// Reads ?product=... on product enquiry links so the form is server-rendered
+// with the requested item already filled in.
+export const instant = false;
+
+type ContactSearchParams = Record<string, string | string[] | undefined>;
+
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<ContactSearchParams>;
+}) {
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    const item = Array.isArray(value) ? value[0] : value;
+    if (typeof item === "string") query.set(key, item);
+  }
+  const enquiry = parseEnquiryDetails(query);
   const siteContent = await fetchSiteContentServer();
   const showEmail = hasRealEmail(siteContent.contactEmail);
   const showPhone = hasRealPhone(siteContent.contactPhone);
@@ -29,11 +47,11 @@ export default async function ContactPage() {
       <PageHeader
         kicker="SAY HELLO"
         title="Contact"
-        description="Questions about an order or a product? We reply within one business day."
+        description="Want to order a product or ask us a question? Send an enquiry and our team will reply within one business day."
       />
 
       <div className="wrap two">
-        <ContactForm />
+        <ContactForm enquiry={enquiry} />
 
         <div>
           <h2 className="type-section-title case-normal">Find us</h2>
@@ -83,10 +101,11 @@ export default async function ContactPage() {
               color: "#fff",
             }}
           >
-            <strong style={{ fontSize: 20 }}>Yozaimpex Customer Care</strong>
+            <strong style={{ fontSize: 20 }}>Order direct with our team</strong>
             <span style={{ opacity: 0.85 }}>
-              UK orders, kit sizing advice and team kit quotes — one business
-              day response.
+              Tap &ldquo;Enquire now&rdquo; on any product, or tell us what you
+              need here. We confirm availability, delivery and payment with you
+              directly — one business day response.
             </span>
           </div>
         </div>

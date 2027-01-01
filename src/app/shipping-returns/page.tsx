@@ -20,19 +20,18 @@ export default function ShippingReturnsPage() {
       <div className="prose">
         <h2>Delivery charges and times</h2>
         <p>
-          Standard UK delivery is £6, and it is free on orders over £75. Your
-          exact delivery charge is always confirmed at checkout before you
-          pay. Orders with stock available are dispatched within one working
-          day (Monday–Friday) and typically arrive within 2–5 working days.
-          You will receive a tracking link by email as soon as your order
-          ships. Please make sure your delivery address is correct at
-          checkout.
+          Standard UK delivery is £6, and it is free on orders over £75. Our
+          team confirms your exact delivery charge and delivery address with
+          you when you place your order. Orders with stock available are
+          dispatched within one working day (Monday–Friday) and typically
+          arrive within 2–5 working days. You will receive a tracking link by
+          email as soon as your order ships.
         </p>
         <h2>Prices and VAT</h2>
         <p>
           All prices are shown in pounds sterling (GBP), including VAT where
-          applicable. The total you see at checkout is the total you pay — no
-          extra taxes are added afterwards.
+          applicable. Your order total and payment details are confirmed by our
+          team before you pay — no extra taxes are added afterwards.
         </p>
         <h2>Your right to cancel (14 days)</h2>
         <p>

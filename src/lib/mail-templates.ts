@@ -13,8 +13,11 @@ export function contactStaffNotificationText(input: {
   name: string;
   email: string;
   message: string;
+  subject?: string;
 }): { subject: string; text: string; html: string } {
-  const subject = `Yozaimpex contact — ${input.name}`;
+  const subject = input.subject?.trim()
+    ? `${input.subject.trim()} — ${input.name}`
+    : `Yozaimpex contact — ${input.name}`;
   const text = [
     `New message from ${input.name} <${input.email}>`,
     "",
@@ -93,8 +96,8 @@ export function newsletterWelcomeText(input: {
     ? input.promotionTitle.replace(/\n/g, " ").trim()
     : "";
   const codeLine = input.discountCode
-    ? `Use code ${input.discountCode} on your first order.`
-    : "Shop the latest drops at yozaimpex.com.";
+    ? `Mention code ${input.discountCode} when you enquire to order your first item.`
+    : "Browse the latest drops at yozaimpex.com.";
   const text = `Welcome to Yozaimpex!${promoLine ? ` ${promoLine}` : ""}\n\n${codeLine}\n\n${getSiteUrl()}/shop`;
 
   const promoHtml = promoLine
@@ -124,7 +127,7 @@ export function newsletterWelcomeText(input: {
     eyebrow: "Join the squad",
     title: "You are in",
     bodyHtml,
-    primaryCta: { href: `${getSiteUrl()}/shop`, label: "Shop with your code" },
+    primaryCta: { href: `${getSiteUrl()}/shop`, label: "Browse products" },
     footerNote: `You subscribed at ${getSiteUrl()}.`,
   });
 

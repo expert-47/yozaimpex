@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
-import { MagneticButton, Reveal, SmartImage } from "@/components/MotionPrimitives";
+import { MagneticButton, MagneticLink, Reveal, SmartImage } from "@/components/MotionPrimitives";
 import { ProductCard } from "@/components/ProductCard";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
@@ -13,6 +13,7 @@ import {
   getValidProductSizes,
 } from "@/lib/product-options";
 import { formatPrice } from "@/lib/money";
+import { buildEnquiryHref } from "@/lib/product-enquiry";
 import { REVIEW_COMMENT_MAX_LENGTH } from "@/lib/review-utils";
 import { categoryPath } from "@/lib/site-config";
 import {
@@ -40,7 +41,7 @@ export function ProductDetailClient({
   initialReviews?: ReviewDoc[];
   relatedProducts?: StoreProduct[];
 }) {
-  const { products, addItem, showToast, siteContent } = useStore();
+  const { products, showToast, siteContent } = useStore();
   const { user, profile, isAdmin } = useAuth();
 
   const [fetchedProduct, setFetchedProduct] = useState<StoreProduct | null>(
@@ -148,11 +149,15 @@ export function ProductDetailClient({
     return { avg: avg.toFixed(1), count: reviews.length };
   }, [reviews]);
 
-  const handleAdd = () => {
-    if (!product) return;
-    addItem(product.id, qty);
-    showToast("Added to cart ✓");
-  };
+  const enquiryHref = product
+    ? buildEnquiryHref({
+        name: product.name,
+        price: product.price,
+        colour: colorOptions[selectedColor]?.name,
+        size: sizeOptions.includes(selectedSize) ? selectedSize : sizeOptions[0],
+        quantity: qty,
+      })
+    : "/contact";
 
   const onSubmitReview = async (values: ReviewFormValues) => {
     if (!user || !profile || !product || myReviewLoading) return;
@@ -363,16 +368,18 @@ export function ProductDetailClient({
                   +
                 </button>
               </div>
-              <MagneticButton
-                type="button"
+              <MagneticLink
+                href={enquiryHref}
                 className="btn"
-                id="ad"
                 style={{ border: 0, flex: 1, justifyContent: "center", minWidth: 200 }}
-                onClick={handleAdd}
               >
-                Add to cart
-              </MagneticButton>
+                Enquire now to order
+              </MagneticLink>
             </div>
+            <p className="mut" style={{ fontSize: 13, margin: "-12px 0 24px" }}>
+              Orders are taken directly by our team — send us an enquiry and we
+              will confirm availability, delivery and payment.
+            </p>
 
             {product.specs && product.specs.length > 0 ? (
               <details className="acc" open>

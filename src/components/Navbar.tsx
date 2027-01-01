@@ -11,7 +11,6 @@ import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SocialLinks } from "@/components/SocialIcons";
 import { useAuth } from "@/context/AuthContext";
-import { useStore } from "@/context/StoreContext";
 
 const NAV_LINKS = [
   { href: "/shop", label: "Shop" },
@@ -23,14 +22,13 @@ const NAV_LINKS = [
 
 const PRIMARY_LINKS = NAV_LINKS.filter(({ href }) => href !== "/login");
 
-function NavIcon({ kind }: { kind: "bag" | "account" }) {
+function NavIcon({ kind }: { kind: "chat" | "account" }) {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {kind === "bag" ? <><path d="M5 8h14l1 13H4L5 8Z" /><path d="M9 9V6a3 3 0 0 1 6 0v3" /></> : <><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></>}
+    {kind === "chat" ? <><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.9 8.9 0 0 1-3.8-.9L3 21l1.9-5.7a8.9 8.9 0 0 1-.9-3.8A8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5Z" /></> : <><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></>}
   </svg>;
 }
 
 export function Navbar() {
-  const { count } = useStore();
   const { user, profile, isAdmin } = useAuth();
   const reduced = useReducedMotion();
   const pathname = usePathname();
@@ -111,8 +109,8 @@ export function Navbar() {
             )}
             {accountLabel}
           </Link>
-          <Link className="nv-cart" href="/cart" aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`} onClick={() => setMenuOpen(false)}>
-            <NavIcon kind="bag" /><span className="nv-cart-label">Cart</span><span className="nv-cart-count">{count}</span>
+          <Link className="nv-contact" href="/contact" aria-label="Contact us to order" onClick={() => setMenuOpen(false)}>
+            <NavIcon kind="chat" /><span className="nv-contact-label">Contact to order</span>
           </Link>
           <button
             type="button"
@@ -209,19 +207,16 @@ export function Navbar() {
                   </Link>
                 ) : null}
                 <Link
-                  href="/cart"
-                  className={`d ${pathname === "/cart" ? "active" : ""}`}
+                  href="/contact"
+                  className={`d ${pathname === "/contact" ? "active" : ""}`}
                   onClick={() => setMenuOpen(false)}
                 >
-                  Cart ({count})
+                  Contact to order
                 </Link>
               </div>
 
               <div className="nv-sidebar-foot">
                 <div className="nv-sidebar-meta">
-                  <Link href="/contact" onClick={() => setMenuOpen(false)}>
-                    Contact us
-                  </Link>
                   <Link href="/faq" onClick={() => setMenuOpen(false)}>
                     FAQ &amp; Size guide
                   </Link>
