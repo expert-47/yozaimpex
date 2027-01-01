@@ -560,24 +560,7 @@ export async function removeReview(reviewId: string): Promise<void> {
 }
 
 // ---------- Orders ----------
-export async function createOrder(
-  input: Omit<
-    OrderDoc,
-    "id" | "orderNumber" | "status" | "statusHistory" | "createdAt" | "updatedAt"
-  >
-): Promise<OrderDoc> {
-  const res = await fetch("/api/orders", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(input),
-  });
-  const payload = (await res.json()) as OrderDoc & { error?: string };
-  if (!res.ok) {
-    throw new Error(payload.error || "Could not place order.");
-  }
-  return payload;
-}
-
+// Online order placement is retired; orders are created from customer enquiries.
 export async function fetchUserOrders(
   uid: string,
   email?: string

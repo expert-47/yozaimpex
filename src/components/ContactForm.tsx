@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
 import { MagneticButton } from "@/components/MotionPrimitives";
 import { useStore } from "@/context/StoreContext";
+import {
+  buildEnquiryMessage,
+  type ProductEnquiryDetails,
+} from "@/lib/product-enquiry";
 
 interface ContactFormValues {
   name: string;
@@ -13,16 +17,30 @@ interface ContactFormValues {
   company: string;
 }
 
-export function ContactForm() {
+export function ContactForm({
+  enquiry,
+}: {
+  enquiry?: ProductEnquiryDetails;
+}) {
   const { showToast } = useStore();
   const [sending, setSending] = useState(false);
+  const details = enquiry ?? {};
+  const prefilledMessage = useMemo(
+    () => buildEnquiryMessage(details),
+    [details]
+  );
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<ContactFormValues>({
-    defaultValues: { name: "", email: "", message: "", company: "" },
+    defaultValues: {
+      name: "",
+      email: "",
+      message: prefilledMessage,
+      company: "",
+    },
   });
 
   const onSubmit = async (values: ContactFormValues) => {
@@ -31,13 +49,20 @@ export function ContactForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          ...values,
+          product: details.product || "",
+        }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
         throw new Error(data.error || "Could not send your message.");
       }
-      showToast("Message sent ✓");
+      showToast(
+        details.product
+          ? "Enquiry sent — we will be in touch ✓"
+          : "Message sent ✓"
+      );
       reset();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not send your message.");
@@ -48,6 +73,13 @@ export function ContactForm() {
 
   return (
     <form className="box" onSubmit={handleSubmit(onSubmit)} noValidate>
+      {details.product ? (
+        <div className="note" style={{ marginBottom: 16 }}>
+          Product enquiry: <b>{details.product}</b>. Add your delivery location
+          or any questions below and we will confirm availability and how to
+          order.
+        </div>
+      ) : null}
       <input
         type="text"
         tabIndex={-1}
@@ -80,10 +112,16 @@ export function ContactForm() {
       />
       <FieldError message={errors.email?.message} />
 
-      <FieldLabel htmlFor="m" label="Message" required />
+      <FieldLabel
+        htmlFor="m"
+        label={details.product ? "Your enquiry" : "Message"}
+        required
+      />
       <textarea
         className={`fi ${errors.message ? "fi-err" : ""}`}
         id="m"
+        rows={details.product ? 5 : undefined}
+        defaultValue={prefilledMessage}
         {...register("message", {
           required: "Please write a message.",
           minLength: {
@@ -100,7 +138,11 @@ export function ContactForm() {
         style={{ border: 0, marginTop: 20 }}
         disabled={sending}
       >
-        {sending ? "Sending…" : "Send message"}
+        {sending
+          ? "Sending…"
+          : details.product
+            ? "Send product enquiry"
+            : "Send message"}
       </MagneticButton>
     </form>
   );

@@ -21,7 +21,7 @@ export default function TermsPage() {
         <h2>Products and availability</h2>
         <p>Product listings describe the items available in our store. Colors may appear different depending on your screen. Products and options are subject to availability.</p>
         <h2>Prices and orders</h2>
-        <p>Review the items, quantities, delivery address, and total before placing an order. All prices are shown in pounds sterling (GBP), including VAT where applicable, and the applicable prices, delivery charges, and available payment methods are shown at checkout before you pay. If an item is unavailable or there is a pricing error, we may contact you about your options.</p>
+        <p>Orders are placed directly with our team using the enquiry form or contact details on our <Link href="/contact">contact page</Link>. All prices are shown in pounds sterling (GBP), including VAT where applicable. We confirm the items, quantities, delivery address, delivery charges, total and available payment methods with you before your order is finalised. If an item is unavailable or there is a pricing error, we will contact you about your options.</p>
         <h2>Your account</h2>
         <p>Keep your sign-in details secure and make sure your contact and delivery information is accurate. Contact us if you think someone has accessed your account without permission.</p>
         <h2>Shipping, returns, and refunds</h2>

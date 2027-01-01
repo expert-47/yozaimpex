@@ -13,6 +13,7 @@ interface ContactBody {
   email?: string;
   message?: string;
   company?: string;
+  product?: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -48,8 +49,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const product = (body.product || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    const subject = product
+      ? `Product enquiry: ${product}`
+      : "Website contact form";
+    const fullMessage =
+      product && !message.toLowerCase().includes(product.toLowerCase())
+        ? `Product: ${product}\n\n${message}`
+        : message;
+
     const now = new Date().toISOString();
-    const subject = "Website contact form";
     const admin = createAdminClient();
 
     const { data: thread, error: threadErr } = await admin
@@ -78,7 +87,7 @@ export async function POST(request: NextRequest) {
       from_email: email,
       to_email: getContactToEmail(),
       subject,
-      body_text: message,
+      body_text: fullMessage,
     });
 
     if (msgErr) {
@@ -88,7 +97,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const staff = contactStaffNotificationText({ name, email, message });
+    const staff = contactStaffNotificationText({
+      name,
+      email,
+      message: fullMessage,
+      subject,
+    });
     await sendMail({
       to: getContactToEmail(),
       subject: staff.subject,

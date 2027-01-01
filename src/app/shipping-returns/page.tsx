@@ -18,21 +18,29 @@ export default function ShippingReturnsPage() {
         description="Delivery information, your UK cancellation and returns rights, and what to do if something arrives damaged or incorrect."
       />
       <div className="prose">
+        <h2>How to place an order</h2>
+        <p>
+          Orders are placed directly with our team rather than through an online
+          shopping cart. Tap <strong>Enquire now</strong> on any product, or use
+          our <Link href="/contact">contact page</Link> and tell us the product,
+          size, colour and quantity you need. We will confirm stock, the
+          delivery charge, your delivery address and payment details with you
+          before your order is finalised.
+        </p>
         <h2>Delivery charges and times</h2>
         <p>
-          Standard UK delivery is £6, and it is free on orders over £75. Your
-          exact delivery charge is always confirmed at checkout before you
-          pay. Orders with stock available are dispatched within one working
-          day (Monday–Friday) and typically arrive within 2–5 working days.
-          You will receive a tracking link by email as soon as your order
-          ships. Please make sure your delivery address is correct at
-          checkout.
+          Standard UK delivery is £6, and it is free on orders over £75. Our
+          team confirms your exact delivery charge and delivery address with
+          you when you place your order. Orders with stock available are
+          dispatched within one working day (Monday–Friday) and typically
+          arrive within 2–5 working days. You will receive a tracking link by
+          email as soon as your order ships.
         </p>
         <h2>Prices and VAT</h2>
         <p>
           All prices are shown in pounds sterling (GBP), including VAT where
-          applicable. The total you see at checkout is the total you pay — no
-          extra taxes are added afterwards.
+          applicable. Your order total and payment details are confirmed by our
+          team before you pay — no extra taxes are added afterwards.
         </p>
         <h2>Your right to cancel (14 days)</h2>
         <p>

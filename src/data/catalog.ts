@@ -324,9 +324,14 @@ export const FAQS: readonly {
       "Each product page lists the sizes available and the specification (for cricket bats: willow, size and weight; for footwear: UK sizes). Our journal has size-by-height guidance for junior cricket bats and a measuring guide for gym gloves. Still unsure? Contact us and we will help.",
   },
   {
+    question: "How do I place an order?",
+    answer:
+      "Tap Enquire Now on any product or send us a message through our contact page. Tell us the item, size, colour and quantity you need, and our team will confirm availability, delivery and payment details directly with you.",
+  },
+  {
     question: "Are your prices in pounds? Is VAT included?",
     answer:
-      "Yes — all prices are shown in GBP. Prices including VAT where applicable are shown before you pay, with delivery costs confirmed at checkout.",
+      "Yes — all prices are shown in GBP, including VAT where applicable. Delivery costs and payment details are confirmed by our team when you place your order.",
   },
   {
     question: "Can I order custom team kits?",

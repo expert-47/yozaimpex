@@ -50,7 +50,7 @@ export function HomeBestSellers({ products }: { products: StoreProduct[] }) {
             Best sellers
           </h2>
           <p className="best-sellers-lede mut">
-            Top picks by sport — filter the lineup and add straight to cart.
+            Top picks by sport — find your gear and enquire to order directly.
           </p>
         </div>
       </motion.div>
