@@ -14,6 +14,10 @@ import type {
   StoreProduct,
   UserProfile,
 } from "@/types/store";
+import {
+  normalizeSubcategories,
+  normalizeSubcategoryName,
+} from "@/lib/subcategories";
 
 /**
  * Pure Supabase row (Postgres snake_case) <-> TS model mappers.
@@ -60,6 +64,7 @@ export function mapCategory(row: Record<string, unknown>): CategoryDoc {
     gradientIndex: Number(row.gradient_index || 0),
     order: Number(row.sort_order || 1),
     active: Boolean(row.active),
+    subcategories: normalizeSubcategories(row.subcategories),
     createdAt: row.created_at ? String(row.created_at) : undefined,
     updatedAt: row.updated_at ? String(row.updated_at) : undefined,
   };
@@ -71,6 +76,7 @@ export function mapProduct(row: Record<string, unknown>): StoreProduct {
     name: String(row.name),
     slug: String(row.slug),
     category: String(row.category),
+    subcategory: normalizeSubcategoryName(row.subcategory) || undefined,
     price: Number(row.price),
     oldPrice:
       row.old_price !== null && row.old_price !== undefined

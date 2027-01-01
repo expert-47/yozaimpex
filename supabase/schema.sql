@@ -124,6 +124,7 @@ create table if not exists public.categories (
   gradient_index int not null default 0,
   sort_order int not null default 1,
   active boolean not null default true,
+  subcategories jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -146,6 +147,7 @@ create table if not exists public.products (
   name text not null,
   slug text not null,
   category text not null,
+  subcategory text,
   price numeric not null,
   old_price numeric,
   image_url text,

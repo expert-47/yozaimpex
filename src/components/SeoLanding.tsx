@@ -16,8 +16,10 @@ export interface SubcategoryLink {
   slug: string;
   categorySlug: string;
   title: string;
-  primaryKeyword: string;
+  primaryKeyword?: string;
   count: number;
+  /** Custom destination (admin subcategories point at the filtered shop). */
+  href?: string;
 }
 
 export interface GuideLink {
@@ -73,8 +75,8 @@ export function SeoLanding({
           <div className="tiles" style={{ padding: 0 }}>
             {subcategories.map((sub) => (
               <Link
-                key={sub.slug}
-                href={`/${sub.categorySlug}/${sub.slug}`}
+                key={`${sub.categorySlug}-${sub.slug}`}
+                href={sub.href ?? `/${sub.categorySlug}/${sub.slug}`}
                 className="tl"
                 style={{ display: "flex" }}
               >
@@ -83,7 +85,7 @@ export function SeoLanding({
                 </span>
                 <span className="type-section-title case-normal">{sub.title}</span>
                 <b style={{ color: "#D6FF3F", marginTop: 10 }}>
-                  {sub.primaryKeyword} →
+                  {sub.primaryKeyword ? `${sub.primaryKeyword} →` : "Browse →"}
                 </b>
               </Link>
             ))}

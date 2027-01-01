@@ -51,7 +51,7 @@ async function lookupLegacyProduct(id: string): Promise<LegacyLookup> {
  * receive a real redirect status instead of a streamed 200 shell:
  *   /product/{id}        -> /{category}/{slug}
  *   /product?id={id}     -> /{category}/{slug}
- *   /shop?cat={Sport}    -> /{sport}
+ *   /shop?cat={Sport}    -> /{sport}  (kept when a subcategory is filtered)
  * In-app (RSC) navigations are left to the page-level permanentRedirect
  * backstops in app/product/** and app/shop/page.tsx.
  */
@@ -62,6 +62,10 @@ async function legacySeoRedirect(request: NextRequest): Promise<NextResponse | n
   }
 
   if (url.pathname === "/shop") {
+    // A subcategory filter stays inside the shop: the category landing page
+    // cannot show one group of products, so /shop?cat=…&sub=… is the real
+    // browsing URL for admin subcategories.
+    if (url.searchParams.get("sub")) return null;
     const cat = url.searchParams.get("cat");
     if (cat && cat.trim().toLowerCase() !== "all") {
       const slug = slugify(cat);

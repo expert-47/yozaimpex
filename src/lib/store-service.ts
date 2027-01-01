@@ -34,6 +34,10 @@ import {
   validateReviewInput,
 } from "@/lib/review-utils";
 import { slugify } from "@/lib/text-utils";
+import {
+  normalizeSubcategories,
+  normalizeSubcategoryName,
+} from "@/lib/subcategories";
 import { createClient } from "@/utils/supabase/client";
 
 export { slugify };
@@ -125,6 +129,7 @@ export function fallbackCategories(): CategoryDoc[] {
     gradientIndex: panel.gradientIndex,
     order: index + 1,
     active: true,
+    subcategories: [],
   }));
 }
 
@@ -342,6 +347,7 @@ export async function saveProduct(
     name: product.name,
     slug: product.slug || slugify(product.name),
     category: product.category,
+    subcategory: normalizeSubcategoryName(product.subcategory ?? "") || null,
     price: product.price,
     old_price: product.oldPrice ?? null,
     image_url: product.imageUrl ?? null,
@@ -359,15 +365,18 @@ export async function saveProduct(
     featured: product.featured,
     updated_at: now,
   };
-  let { error } = await supabase.from("products").upsert(row, { onConflict: "id" });
-  if (error && /specs/i.test(error.message)) {
-    // Database not migrated yet (see supabase/seo-migration.sql): retry
-    // without the specs column so product saving never breaks.
-    const rowWithoutSpecs: Record<string, unknown> = { ...row };
-    delete rowWithoutSpecs.specs;
+  const pending: Record<string, unknown> = { ...row };
+  let { error } = await supabase.from("products").upsert(pending, { onConflict: "id" });
+  for (const column of ["subcategory", "specs"] as const) {
+    if (!error || !(column in pending)) continue;
+    if (!new RegExp(column, "i").test(error.message)) continue;
+    // Database not migrated yet (see supabase/subcategories-migration.sql and
+    // supabase/seo-migration.sql): retry without the newer column so product
+    // saving never breaks.
+    delete pending[column];
     ({ error } = await supabase
       .from("products")
-      .upsert(rowWithoutSpecs, { onConflict: "id" }));
+      .upsert(pending, { onConflict: "id" }));
   }
   if (error) throw new Error(error.message);
   return id;
@@ -399,27 +408,42 @@ export async function saveCategory(
   existingId?: string
 ): Promise<string> {
   if (!category.imageUrl?.trim()) throw new Error("A category image is required.");
-  if (!category.name.trim() || !category.description.trim() || !Number.isInteger(category.order) || category.order < 1 || ![0, 1, 2, 3, 4].includes(category.gradientIndex) || typeof category.active !== "boolean") {
+  if (!category.name.trim() || !category.description.trim() || !Number.isInteger(category.order) || category.order < 1 || typeof category.active !== "boolean") {
     throw new Error("Complete all category fields before saving.");
   }
   const supabase = createClient();
   const slug = category.slug || slugify(category.name);
   const id = existingId || slug;
-  const { error } = await supabase.from("categories").upsert(
-    {
-      id,
-      name: category.name,
-      slug,
-      description: category.description,
-      image_url: category.imageUrl ?? null,
-      image_index: category.imageIndex,
-      gradient_index: category.gradientIndex,
-      sort_order: category.order,
-      active: category.active,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "id" }
-  );
+  // Theme accents are no longer picked by admins; keep the stored value valid
+  // so older rows and the home panel styling keep working.
+  const accentIndex = [0, 1, 2, 3, 4].includes(Number(category.gradientIndex))
+    ? Number(category.gradientIndex)
+    : 0;
+  const row: Record<string, unknown> = {
+    id,
+    name: category.name,
+    slug,
+    description: category.description,
+    image_url: category.imageUrl ?? null,
+    image_index: accentIndex,
+    gradient_index: accentIndex,
+    sort_order: category.order,
+    active: category.active,
+    subcategories: normalizeSubcategories(category.subcategories),
+    updated_at: new Date().toISOString(),
+  };
+  let { error } = await supabase
+    .from("categories")
+    .upsert(row, { onConflict: "id" });
+  if (error && /subcategor/i.test(error.message)) {
+    // Database not migrated yet (see supabase/subcategories-migration.sql):
+    // retry without the column so category saving never breaks.
+    const rowWithoutSubcategories: Record<string, unknown> = { ...row };
+    delete rowWithoutSubcategories.subcategories;
+    ({ error } = await supabase
+      .from("categories")
+      .upsert(rowWithoutSubcategories, { onConflict: "id" }));
+  }
   if (error) throw new Error(error.message);
   return id;
 }
@@ -880,6 +904,7 @@ export async function seedInitialCatalogAndContent(): Promise<{
     gradient_index: c.gradientIndex,
     sort_order: c.order,
     active: c.active,
+    subcategories: c.subcategories,
     updated_at: now,
   }));
   const { error: catErr } = await supabase
@@ -893,6 +918,7 @@ export async function seedInitialCatalogAndContent(): Promise<{
     name: p.name,
     slug: p.slug,
     category: p.category,
+    subcategory: p.subcategory ?? null,
     price: p.price,
     old_price: p.oldPrice ?? null,
     image_url: p.imageUrl ?? null,

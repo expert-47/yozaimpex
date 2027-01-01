@@ -76,6 +76,9 @@ where lower(email) = lower('admin@manazer.com');
 ### Existing databases (promotions table only)
 If your Supabase project predates home sale promotions, run the contents of [`supabase/promotions-migration.sql`](supabase/promotions-migration.sql) once in the SQL Editor, then use **Admin → Promotions** or seed again to insert the starter campaign when the table is empty.
 
+### Existing databases (subcategories)
+If your Supabase project predates admin subcategories, run the contents of [`supabase/subcategories-migration.sql`](supabase/subcategories-migration.sql) once in the SQL Editor. It adds `categories.subcategories` and `products.subcategory`. Until then the app keeps working: saving a category or product retries without the new columns, so nothing breaks — the subcategory fields simply are not stored yet.
+
 ## 7. Home sale carousel (Admin → Promotions)
 The orange **Season sale** strip on the home page is driven by the `promotions` table—not Site & SEO.
 

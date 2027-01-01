@@ -1,4 +1,5 @@
 import type { StoreProduct } from "@/types/store";
+import { subcategorySlug } from "./subcategories.ts";
 
 export const SHOP_PAGE_SIZE = 12;
 
@@ -15,6 +16,7 @@ export function readShopFilters(params: Pick<URLSearchParams, "get" | "getAll">)
   return {
     query: (params.get("q") ?? "").trim().slice(0, 120),
     category: params.get("cat") || "All",
+    subcategory: subcategorySlug(params.get("sub") ?? ""),
     sizes: [...new Set(params.getAll("size"))].filter(Boolean),
     colors: [...new Set(params.getAll("color"))].filter(Boolean),
     min: price("min"),
@@ -48,11 +50,12 @@ export function paginateShopResults<T>(
 }
 
 export function filterShopProducts(products: readonly StoreProduct[], filters: ReturnType<typeof readShopFilters>) {
-  const { query, category, sizes, colors, min, max, inStock, onSale, sort } = filters;
+  const { query, category, subcategory, sizes, colors, min, max, inStock, onSale, sort } = filters;
   const terms = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   const results = products.filter((product) => {
     const searchable = `${product.name} ${product.category} ${product.description}`.toLocaleLowerCase();
     return (category === "All" || product.category === category)
+      && (!subcategory || subcategorySlug(product.subcategory ?? "") === subcategory)
       && terms.every((term) => searchable.includes(term))
       && (!sizes.length || product.sizes.some((size) => sizes.includes(size)))
       && (!colors.length || product.colors.some(({ name }) => colors.includes(name)))

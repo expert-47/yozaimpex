@@ -12,6 +12,10 @@ import {
   paginateShopResults,
   readShopFilters,
 } from "@/lib/shop-filters";
+import {
+  getShopSubcategoryOptions,
+  subcategorySlug,
+} from "@/lib/subcategories";
 import type { CategoryDoc, StoreProduct } from "@/types/store";
 
 export type ShopSearchParamsRecord = Record<string, string | string[] | undefined>;
@@ -81,11 +85,36 @@ export function ShopPageContent({
 
   const facetProducts = useMemo(
     () =>
-      filters.category === "All"
-        ? products
-        : products.filter(({ category }) => category === filters.category),
-    [products, filters.category]
+      products.filter(
+        (product) =>
+          (filters.category === "All" || product.category === filters.category) &&
+          (!filters.subcategory ||
+            subcategorySlug(product.subcategory ?? "") === filters.subcategory),
+      ),
+    [products, filters.category, filters.subcategory]
   );
+
+  // Admin-managed subcategories ("types") for the selected sport, plus any
+  // subcategory a product still carries so nothing silently disappears.
+  const subcategoryOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const name of getShopSubcategoryOptions(
+      filters.category,
+      categories,
+      products,
+    )) {
+      map.set(subcategorySlug(name), name);
+    }
+    if (filters.subcategory && !map.has(filters.subcategory)) {
+      map.set(
+        filters.subcategory,
+        filters.subcategory.replace(/-/g, " "),
+      );
+    }
+    return [...map.entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [categories, products, filters.category, filters.subcategory]);
 
   const sizeOptions = useMemo(() => {
     const fromProducts = facetProducts.flatMap((p) =>
@@ -175,6 +204,7 @@ export function ShopPageContent({
     update((params) => {
       [
         "cat",
+        "sub",
         "q",
         "size",
         "color",
@@ -194,6 +224,18 @@ export function ShopPageContent({
       : []),
     ...(filters.category !== "All"
       ? [{ label: filters.category, remove: () => set("cat", "") }]
+      : []),
+    ...(filters.subcategory
+      ? [
+          {
+            label: `Type: ${
+              subcategoryOptions.find(
+                ({ value }) => value === filters.subcategory,
+              )?.label ?? filters.subcategory.replace(/-/g, " ")
+            }`,
+            remove: () => set("sub", ""),
+          },
+        ]
       : []),
     ...filters.sizes.map((label) => ({
       label: `Size: ${label}`,
@@ -287,7 +329,13 @@ export function ShopPageContent({
               aria-label="Sport"
               value={filters.category}
               onChange={(event) =>
-                set("cat", event.target.value === "All" ? "" : event.target.value)
+                update((params) => {
+                  const value = event.target.value;
+                  if (value && value !== "All") params.set("cat", value);
+                  else params.delete("cat");
+                  // Subcategories belong to one sport; drop the stale type.
+                  params.delete("sub");
+                })
               }
             >
               <option value="All">All sports</option>
@@ -302,6 +350,24 @@ export function ShopPageContent({
               ))}
             </select>
           </fieldset>
+
+          {subcategoryOptions.length > 0 ? (
+            <fieldset className="shop-filter-block">
+              <legend>Type</legend>
+              <select
+                aria-label="Subcategory"
+                value={filters.subcategory}
+                onChange={(event) => set("sub", event.target.value)}
+              >
+                <option value="">All types</option>
+                {subcategoryOptions.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </fieldset>
+          ) : null}
 
           <form
             className="shop-price"

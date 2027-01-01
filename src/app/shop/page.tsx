@@ -42,9 +42,12 @@ export default async function ShopPage({ searchParams }: PageProps) {
   ]);
 
   // Legacy category URLs (/shop?cat=Cricket) permanently redirect to the
-  // keyword category pages (/cricket).
+  // keyword category pages (/cricket). A subcategory filter keeps the shop,
+  // because /cricket cannot show just one group of products.
+  const hasSubcategory =
+    typeof params.sub === "string" && params.sub.trim().length > 0;
   const catRaw = typeof params.cat === "string" ? params.cat : undefined;
-  if (catRaw) {
+  if (catRaw && !hasSubcategory) {
     const knownNames = [
       ...categories.map((c) => c.name),
       ...products.map((p) => p.category),

@@ -6,7 +6,7 @@ import { CategoriesManager } from "@/components/admin/CategoriesManager";
 import { useStore } from "@/context/StoreContext";
 
 export default function AdminCategoriesPage() {
-  const { categories } = useStore();
+  const { categories, products } = useStore();
   const { loadAdminData } = useAdminData();
 
   return (
@@ -15,7 +15,11 @@ export default function AdminCategoriesPage() {
         {ADMIN_SECTIONS.categories.subtitle}
       </p>
       <section className="adm-stage">
-        <CategoriesManager categories={categories} onRefresh={loadAdminData} />
+        <CategoriesManager
+          categories={categories}
+          products={products}
+          onRefresh={loadAdminData}
+        />
       </section>
     </>
   );
