@@ -21,6 +21,7 @@ import {
   MAX_SUBCATEGORIES,
   MAX_SUBCATEGORY_LENGTH,
   normalizeSubcategories,
+  normalizeSubcategoryName,
   subcategorySlug,
 } from "@/lib/subcategories";
 import type { CategoryDoc, StoreProduct } from "@/types/store";
@@ -41,6 +42,19 @@ const EMPTY_CATEGORY: CategoryFormValues = {
   active: true,
 };
 
+/** Format a number as a two-digit card index (01, 02, …). */
+function cardIndex(position: number): string {
+  return String(position + 1).padStart(2, "0");
+}
+
+function groupLabel(count: number): string {
+  return `${count} group${count === 1 ? "" : "s"}`;
+}
+
+function productLabel(count: number): string {
+  return `${count} product${count === 1 ? "" : "s"}`;
+}
+
 export function CategoriesManager({
   categories,
   products = [],
@@ -51,23 +65,23 @@ export function CategoriesManager({
   onRefresh: () => Promise<void>;
 }) {
   const { showToast } = useStore();
+  // --- Category editor (dialog) -------------------------------------------
   const [editorOpen, setEditorOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<CategoryDoc | null>(null);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
+  const [deleteTarget, setDeleteTarget] = useState<CategoryDoc | null>(null);
   const [imagePending, setImagePending] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
-  // Subcategories are a plain, reorderable list of names — one text input per
-  // row so an existing subcategory can be renamed in place.
-  const [subcategories, setSubcategories] = useState<string[]>([]);
+  const [formSubcategories, setFormSubcategories] = useState<string[]>([]);
+  const [formNewSubcategory, setFormNewSubcategory] = useState("");
   const [subcategoryError, setSubcategoryError] = useState("");
-  // Standalone subcategory manager (separate from the category editor).
-  const [managedId, setManagedId] = useState("");
-  const [managedDraft, setManagedDraft] = useState<{
-    categoryId: string;
-    names: string[];
-  } | null>(null);
-  const [managedSaving, setManagedSaving] = useState(false);
-  const [managedError, setManagedError] = useState("");
+
+  // --- Group (subcategory) panel ------------------------------------------
+  // One draft per category, so switching categories never loses typing.
+  const [selectedId, setSelectedId] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string[]>>({});
+  const [newGroupName, setNewGroupName] = useState("");
+  const [panelError, setPanelError] = useState("");
+  const [savingGroups, setSavingGroups] = useState(false);
 
   const {
     register,
@@ -83,84 +97,20 @@ export function CategoriesManager({
   const active = useWatch({ control, name: "active" });
   const image = useWatch({ control, name: "imageUrl" });
 
-  function resetEditor(
-    values = EMPTY_CATEGORY,
-    subcategoryList: string[] = []
-  ) {
-    setImagePending(false);
-    setEditorVersion((version) => version + 1);
-    setSubcategories(subcategoryList);
-    setSubcategoryError("");
-    reset(values);
-  }
-
-  function updateSubcategory(index: number, value: string) {
-    setSubcategoryError("");
-    setSubcategories((list) =>
-      list.map((item, position) => (position === index ? value : item))
-    );
-  }
-
-  function addSubcategory() {
-    if (subcategories.length >= MAX_SUBCATEGORIES) {
-      showToast(`Add up to ${MAX_SUBCATEGORIES} subcategories.`);
-      return;
-    }
-    setSubcategoryError("");
-    setSubcategories((list) => [...list, ""]);
-  }
-
-  function removeSubcategory(index: number) {
-    setSubcategoryError("");
-    setSubcategories((list) => list.filter((_, position) => position !== index));
-  }
-
-  const onSubmit = async (values: CategoryFormValues) => {
-    if (imagePending) return;
-    const cleanedSubcategories = normalizeSubcategories(subcategories);
-    if (cleanedSubcategories.length === 0) {
-      setSubcategoryError("Add at least one subcategory (for example Leather Jackets).");
-      return;
-    }
-    const editing = categories.find((category) => category.id === editingId);
-    // Theme accents are no longer chosen here: new categories cycle through the
-    // existing panel accents so the home "shop by sport" tiles stay varied.
-    const accentIndex =
-      editing?.gradientIndex ?? (Number(values.order) - 1) % 5;
-    try {
-      await saveCategory(
-        {
-          name: values.name.trim(),
-          slug: slugify(values.name),
-          description: values.description.trim(),
-          imageUrl: values.imageUrl.trim(),
-          imageIndex: accentIndex,
-          gradientIndex: accentIndex,
-          order: Number(values.order),
-          active: values.active,
-          subcategories: cleanedSubcategories,
-        },
-        editingId
-      );
-      await onRefresh();
-      setManagedDraft(null);
-      showToast(editingId ? "Category updated ✓" : "Category created ✓");
-      setEditorOpen(false);
-      setEditingId(undefined);
-      resetEditor();
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Could not save category."
-      );
-    }
-  };
+  const selected = categories.find((cat) => cat.id === selectedId) ?? categories[0];
+  const selectedGroups = categorySubcategories(selected);
+  const draft = selected ? drafts[selected.id] : undefined;
+  const groups = draft ?? selectedGroups;
+  const groupsDirty =
+    draft !== undefined &&
+    JSON.stringify(normalizeSubcategories(draft)) !==
+      JSON.stringify(normalizeSubcategories(selectedGroups));
 
   const activeCount = useMemo(
-    () => categories.filter((c) => c.active).length,
+    () => categories.filter((cat) => cat.active).length,
     [categories]
   );
-
-  const subcategoryCount = useMemo(
+  const groupCount = useMemo(
     () =>
       categories.reduce(
         (total, category) => total + categorySubcategories(category).length,
@@ -180,399 +130,705 @@ export function CategoriesManager({
     return counts;
   }, [products]);
 
-  // --- Standalone subcategory manager -------------------------------------
-  // Subcategories belong to one main category, so the manager shows a
-  // category picker and edits that category's list on its own — no need to
-  // open the whole category editor just to add or rename a group.
-  const managedCategory =
-    categories.find((category) => category.id === managedId) ?? categories[0];
-  const savedNames = managedCategory
-    ? categorySubcategories(managedCategory)
-    : [];
-  const draftNames =
-    managedDraft && managedCategory && managedDraft.categoryId === managedCategory.id
-      ? managedDraft.names
-      : null;
-  const managedNames = draftNames ?? savedNames;
-  const managedDirty =
-    draftNames !== null &&
-    JSON.stringify(normalizeSubcategories(draftNames)) !==
-      JSON.stringify(normalizeSubcategories(savedNames));
+  const productsPerCategory = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const product of products) {
+      counts.set(product.category, (counts.get(product.category) ?? 0) + 1);
+    }
+    return counts;
+  }, [products]);
 
-  function editManagedNames(names: string[]) {
-    if (!managedCategory) return;
-    setManagedError("");
-    setManagedDraft({ categoryId: managedCategory.id, names });
+  const ungroupedProducts = useMemo(
+    () =>
+      products.filter(
+        (product) => !normalizeSubcategoryName(product.subcategory ?? "")
+      ).length,
+    [products]
+  );
+
+  /** Drop the unsaved group edits for one category. */
+  function clearDraft(categoryId: string) {
+    setDrafts((current) => {
+      if (!(categoryId in current)) return current;
+      const next = { ...current };
+      delete next[categoryId];
+      return next;
+    });
   }
 
-  function selectManagedCategory(categoryId: string) {
-    setManagedId(categoryId);
-    setManagedDraft(null);
-    setManagedError("");
+  function countInGroup(category: CategoryDoc | undefined, name: string): number {
+    if (!category) return 0;
+    return productCounts.get(`${category.name}::${subcategorySlug(name)}`) ?? 0;
   }
 
-  async function saveManagedSubcategories() {
-    if (!managedCategory || managedSaving) return;
-    const names = normalizeSubcategories(managedNames);
-    if (names.length === 0) {
-      setManagedError("Add at least one subcategory to this category.");
+  // --- Category editor handlers -------------------------------------------
+  function resetEditor(
+    values = EMPTY_CATEGORY,
+    subcategoryList: string[] = []
+  ) {
+    setImagePending(false);
+    setEditorVersion((version) => version + 1);
+    setFormSubcategories(subcategoryList);
+    setFormNewSubcategory("");
+    setSubcategoryError("");
+    reset(values);
+  }
+
+  function addFormSubcategory() {
+    const name = normalizeSubcategoryName(formNewSubcategory);
+    if (!name) {
+      setSubcategoryError("Type a group name first, for example Leather Jackets.");
       return;
     }
-    setManagedSaving(true);
-    setManagedError("");
-    try {
-      await saveSubcategories(managedCategory.id, names);
-      await onRefresh();
-      setManagedDraft(null);
-      showToast(`Subcategories saved for ${managedCategory.name} ✓`);
-    } catch (err) {
-      setManagedError(
-        err instanceof Error ? err.message : "Could not save subcategories."
-      );
-    } finally {
-      setManagedSaving(false);
+    if (formSubcategories.length >= MAX_SUBCATEGORIES) {
+      setSubcategoryError(`That is the maximum of ${MAX_SUBCATEGORIES} groups.`);
+      return;
     }
+    if (
+      formSubcategories.some(
+        (item) => subcategorySlug(item) === subcategorySlug(name)
+      )
+    ) {
+      setSubcategoryError(`“${name}” is already in this list.`);
+      return;
+    }
+    setSubcategoryError("");
+    setFormSubcategories((list) => [...list, name]);
+    setFormNewSubcategory("");
+  }
+
+  function renameFormSubcategory(index: number, value: string) {
+    setSubcategoryError("");
+    setFormSubcategories((list) =>
+      list.map((item, position) => (position === index ? value : item))
+    );
+  }
+
+  function removeFormSubcategory(index: number) {
+    setSubcategoryError("");
+    setFormSubcategories((list) =>
+      list.filter((_, position) => position !== index)
+    );
+  }
+
+  function openCreate() {
+    setEditingId(undefined);
+    resetEditor();
+    setEditorOpen(true);
+  }
+
+  function openEdit(category: CategoryDoc) {
+    setEditingId(category.id);
+    resetEditor(
+      {
+        name: category.name,
+        description: category.description,
+        imageUrl: category.imageUrl || "",
+        order: String(category.order),
+        active: category.active,
+      },
+      categorySubcategories(category)
+    );
+    setEditorOpen(true);
+  }
+
+  const onSubmit = async (values: CategoryFormValues) => {
+    if (imagePending) return;
+    const cleaned = normalizeSubcategories(formSubcategories);
+    if (cleaned.length === 0) {
+      setSubcategoryError(
+        "Add at least one group (for example Leather Jackets) before saving."
+      );
+      return;
+    }
+    const editing = categories.find((category) => category.id === editingId);
+    // Theme accents are no longer chosen here: new categories cycle through the
+    // existing panel accents so the home "shop by sport" tiles stay varied.
+    const accentIndex =
+      editing?.gradientIndex ?? (Number(values.order) - 1) % 5;
+    try {
+      const id = await saveCategory(
+        {
+          name: values.name.trim(),
+          slug: slugify(values.name),
+          description: values.description.trim(),
+          imageUrl: values.imageUrl.trim(),
+          imageIndex: accentIndex,
+          gradientIndex: accentIndex,
+          order: Number(values.order),
+          active: values.active,
+          subcategories: cleaned,
+        },
+        editingId
+      );
+      await onRefresh();
+      clearDraft(id);
+      setSelectedId(id);
+      showToast(editingId ? "Category updated ✓" : "Category created ✓");
+      setEditorOpen(false);
+      setEditingId(undefined);
+      resetEditor();
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Could not save category."
+      );
+    }
+  };
+
+  // --- Group panel handlers ------------------------------------------------
+  function selectCategory(categoryId: string) {
+    setSelectedId(categoryId);
+    setNewGroupName("");
+    setPanelError("");
+  }
+
+  function setGroups(next: string[]) {
+    if (!selected) return;
+    setPanelError("");
+    setDrafts((current) => ({ ...current, [selected.id]: next }));
+  }
+
+  function addGroup() {
+    if (!selected) return;
+    const name = normalizeSubcategoryName(newGroupName);
+    if (!name) {
+      setPanelError("Type a group name first, for example Leather Jackets.");
+      return;
+    }
+    if (groups.length >= MAX_SUBCATEGORIES) {
+      setPanelError(`That is the maximum of ${MAX_SUBCATEGORIES} groups.`);
+      return;
+    }
+    if (groups.some((item) => subcategorySlug(item) === subcategorySlug(name))) {
+      setPanelError(`“${name}” is already a group in ${selected.name}.`);
+      return;
+    }
+    setGroups([...groups, name]);
+    setNewGroupName("");
+  }
+
+  function saveGroups() {
+    if (!selected || savingGroups) return;
+    const names = normalizeSubcategories(groups);
+    if (names.length === 0) {
+      setPanelError("Add at least one group to this category.");
+      return;
+    }
+    setSavingGroups(true);
+    setPanelError("");
+    void (async () => {
+      try {
+        await saveSubcategories(selected.id, names);
+        await onRefresh();
+        clearDraft(selected.id);
+        showToast(`Groups saved for ${selected.name} ✓`);
+      } catch (err) {
+        setPanelError(
+          err instanceof Error ? err.message : "Could not save groups."
+        );
+      } finally {
+        setSavingGroups(false);
+      }
+    })();
+  }
+
+  function discardGroups() {
+    if (!selected) return;
+    clearDraft(selected.id);
+    setPanelError("");
+    setNewGroupName("");
   }
 
   return (
-    <div className="adm-mail-manager">
-      <AdminStatGrid label="Category summary">
-        <AdminStat title="Active" value={activeCount} />
-        <AdminStat title="Hidden" value={categories.length - activeCount} />
-        <AdminStat title="Subcategories" value={subcategoryCount} />
-        <AdminStat title="Total" value={categories.length} />
-      </AdminStatGrid>
-      <div className="adm-catalog-list">
-      <div className="adm-catalog-toolbar">
-        <div>
-          <h2>Categories</h2>
-          <p className="mut">
-            Sport cards, navigation order, subcategories, and visibility on the
-            shop.
-          </p>
-        </div>
-        <button type="button" className="btn" style={{ border: 0 }} onClick={() => { setEditingId(undefined); resetEditor(); setEditorOpen(true); }}>Add category</button>
+    <div className="adm-cat-workspace">
+      <div className="adm-cat-stats">
+        <AdminStatGrid label="Category summary">
+          <AdminStat title="Categories" value={categories.length} />
+          <AdminStat title="Live in shop" value={activeCount} />
+          <AdminStat title="Product groups" value={groupCount} />
+          <AdminStat title="Products with no group" value={ungroupedProducts} />
+        </AdminStatGrid>
       </div>
-      {editorOpen && <CatalogDialog title={editingId ? "Edit category" : "Add category"} busy={isSubmitting || imagePending} onDismiss={() => setEditorOpen(false)}>
-      <form className="adm-editor adm-dialog-form" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <FieldLabel htmlFor="c-name" label="Category name" required />
-        <input
-          className={`fi ${errors.name ? "fi-err" : ""}`}
-          id="c-name"
-          type="text"
-          {...register("name", { validate: (value) => Boolean(slugify(value)) || "Enter a category name with letters or numbers." })}
-        />
-        <FieldError message={errors.name?.message} />
 
-        <FieldLabel htmlFor="c-desc" label="Description" required />
-        <textarea className={`fi ${errors.description ? "fi-err" : ""}`} id="c-desc" {...register("description", { validate: (value) => Boolean(value.trim()) || "Description is required." })} />
-        <FieldError message={errors.description?.message} />
-
-        <FieldLabel htmlFor="c-order" label="Display order" required />
-        <input
-          className={`fi ${errors.order ? "fi-err" : ""}`}
-          id="c-order"
-          type="number"
-          min="1"
-          {...register("order", {
-            required: "Display order is required.",
-            validate: (value) => (Number.isInteger(Number(value)) && Number(value) >= 1) || "Enter a whole number of at least 1.",
-          })}
-        />
-        <FieldError message={errors.order?.message} />
-
-        <div className="adm-subcategories">
-          <span className="l">
-            Subcategories
-            <span className="req-star" aria-hidden="true"> *</span>
+      <ol className="adm-cat-steps" aria-label="How categories work">
+        <li>
+          <b>1</b>
+          <span>
+            Create a category with at least one group — it becomes a card on the
+            home page and a page in the shop.
           </span>
-          <p className="mut" style={{ margin: "0 0 8px", fontSize: 13 }}>
-            Required — add at least one group customers can browse, for example
-            Jackets → Leather Jackets, Denim Jackets, Bomber Jackets, Winter
-            Jackets. You can change these later in{" "}
-            <a href="#manage-subcategories">Manage subcategories</a> below.
-          </p>
-          {subcategories.length > 0 ? (
-            <ul className="adm-subcategory-list">
-              {subcategories.map((name, index) => (
-                <li key={index} className="adm-subcategory-row">
+        </li>
+        <li>
+          <b>2</b>
+          <span>
+            Add more groups here for customers to browse, like Jackets → Leather,
+            Denim, Bomber.
+          </span>
+        </li>
+        <li>
+          <b>3</b>
+          <span>
+            Every product picks a category and one of its groups when you add it.
+          </span>
+        </li>
+      </ol>
+
+      <div className="adm-cat-layout">
+        {/* Category list ------------------------------------------------- */}
+        <section className="adm-cat-column" aria-labelledby="adm-cat-list-heading">
+          <div className="adm-cat-column-head">
+            <div>
+              <h2 id="adm-cat-list-heading">Your categories</h2>
+              <p className="mut">
+                {categories.length === 0
+                  ? "Nothing here yet — create your first category."
+                  : `${categories.length} ${categories.length === 1 ? "category" : "categories"} · pick one to edit its groups`}
+              </p>
+            </div>
+            <button type="button" className="btn adm-cat-add" onClick={openCreate}>
+              <span aria-hidden="true">＋</span> Add category
+            </button>
+          </div>
+
+          {categories.length > 0 ? (
+            <ul className="adm-cat-list">
+              {categories.map((category, position) => {
+                const names = categorySubcategories(category);
+                const isSelected = selected?.id === category.id;
+                const totalProducts =
+                  productsPerCategory.get(category.name) ?? 0;
+                return (
+                  <li
+                    key={category.id}
+                    className={`adm-cat-card${isSelected ? " is-active" : ""}`}
+                  >
+                    <button
+                      type="button"
+                      className="adm-cat-select"
+                      aria-pressed={isSelected}
+                      aria-controls="adm-cat-groups"
+                      onClick={() => selectCategory(category.id)}
+                    >
+                      <span className="adm-cat-index" aria-hidden="true">
+                        {cardIndex(position)}
+                      </span>
+                      <span className="adm-cat-body">
+                        <span className="adm-cat-name">{category.name}</span>
+                        <span className="adm-cat-meta">
+                          /{category.slug} · {groupLabel(names.length)} ·{" "}
+                          {productLabel(totalProducts)}
+                        </span>
+                        {names.length > 0 ? (
+                          <span className="adm-cat-tags">
+                            {names.slice(0, 4).map((name) => (
+                              <span key={subcategorySlug(name)} className="adm-cat-tag">
+                                {name}
+                              </span>
+                            ))}
+                            {names.length > 4 ? (
+                              <span className="adm-cat-tag is-more">
+                                +{names.length - 4}
+                              </span>
+                            ) : null}
+                          </span>
+                        ) : (
+                          <span className="adm-cat-tags">
+                            <span className="adm-cat-tag is-empty">
+                              No groups yet
+                            </span>
+                          </span>
+                        )}
+                      </span>
+                      <span
+                        className={`adm-cat-pill${category.active ? " is-live" : " is-hidden"}`}
+                      >
+                        {category.active ? "Live" : "Hidden"}
+                      </span>
+                    </button>
+                    <div className="adm-cat-actions">
+                      <button
+                        type="button"
+                        className="ch"
+                        disabled={isSubmitting || imagePending}
+                        onClick={() => openEdit(category)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="ch adm-cat-delete"
+                        disabled={isSubmitting || imagePending}
+                        onClick={() => setDeleteTarget(category)}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="adm-cat-empty">
+              <p>No categories yet.</p>
+              <button type="button" className="btn" onClick={openCreate}>
+                Create your first category
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* Group panel --------------------------------------------------- */}
+        <section
+          className="adm-cat-panel"
+          id="adm-cat-groups"
+          aria-labelledby="adm-cat-panel-heading"
+        >
+          {selected ? (
+            <>
+              <header className="adm-cat-panel-head">
+                <span className="adm-cat-kicker">Subcategories</span>
+                <h2 id="adm-cat-panel-heading">{selected.name}</h2>
+                <p className="mut">
+                  Groups customers can browse inside this category. Every product
+                  in {selected.name} must belong to one group.
+                </p>
+              </header>
+
+              <div className="adm-cat-add-group">
+                <label className="l" htmlFor="adm-new-group">
+                  Add a group
+                </label>
+                <div className="adm-cat-add-row">
                   <input
                     className="fi"
+                    id="adm-new-group"
                     type="text"
                     maxLength={MAX_SUBCATEGORY_LENGTH}
-                    value={name}
-                    aria-label={`Subcategory ${index + 1}`}
+                    value={newGroupName}
                     placeholder="e.g. Leather Jackets"
-                    onChange={(event) =>
-                      updateSubcategory(index, event.target.value)
-                    }
+                    onChange={(event) => {
+                      setNewGroupName(event.target.value);
+                      setPanelError("");
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
+                      addGroup();
+                    }}
                   />
                   <button
                     type="button"
-                    className="ch"
-                    onClick={() => removeSubcategory(index)}
-                    style={{ color: "#991B1B", borderColor: "#FCA5A5" }}
+                    className="btn adm-cat-add-group-btn"
+                    onClick={addGroup}
+                    disabled={groups.length >= MAX_SUBCATEGORIES}
                   >
-                    Remove
+                    Add
                   </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mut" style={{ margin: "0 0 8px", fontSize: 13 }}>
-              No subcategories yet — add at least one to save this category.
-            </p>
-          )}
-          <button
-            type="button"
-            className="ch"
-            onClick={addSubcategory}
-            disabled={subcategories.length >= MAX_SUBCATEGORIES}
-          >
-            + Add subcategory
-          </button>
-          {subcategories.length > 0 ? (
-            <p className="mut" style={{ margin: "8px 0 0", fontSize: 13 }}>
-              {normalizeSubcategories(subcategories).length} of{" "}
-              {MAX_SUBCATEGORIES} used · blank rows are ignored when saving.
-            </p>
-          ) : null}
-          <FieldError message={subcategoryError} />
-        </div>
-
-        <input type="hidden" {...register("imageUrl", { validate: (value) => Boolean(value.trim()) || "Add and apply a category image." })} />
-        <CatalogImageField key={editorVersion} id="c-img" label="Category image" folder="categories" value={image} disabled={isSubmitting} onBusy={setImagePending} onChange={(url) => setValue("imageUrl", url, { shouldDirty: true, shouldValidate: true })} />
-        <FieldError message={errors.imageUrl?.message} />
-
-        <FieldLabel htmlFor="c-active" label="Visibility" required />
-        <select className="fi" id="c-active" value={active ? "visible" : "hidden"} onChange={(event) => setValue("active", event.target.value === "visible", { shouldDirty: true })}>
-          <option value="visible">Visible in shop and navigation</option>
-          <option value="hidden">Hidden</option>
-        </select>
-
-        <button
-          type="submit"
-          className="btn"
-          disabled={isSubmitting || imagePending}
-          style={{ width: "100%", justifyContent: "center", marginTop: 20 }}
-        >
-          {isSubmitting
-            ? "Saving..."
-            : editingId
-              ? "Update category"
-              : "Create category"}
-        </button>
-      </form>
-      </CatalogDialog>}
-
-      <div className="adm-catalog-rows">
-        {categories.map((cat) => {
-          const names = categorySubcategories(cat);
-          return (
-          <div
-            key={cat.id}
-            className="adm-catalog-row"
-          >
-            <div>
-              <b>
-                #{cat.order} · {cat.name}
-              </b>
-              <div className="mut" style={{ fontSize: 13 }}>
-                /{cat.slug} · {cat.active ? "Active" : "Hidden"} ·{" "}
-                {names.length === 0
-                  ? "No subcategories"
-                  : `${names.length} subcategor${names.length === 1 ? "y" : "ies"}`}
+                </div>
               </div>
-              {names.length > 0 ? (
-                <ul className="adm-subcategory-tags">
-                  {names.map((name) => {
-                    const count =
-                      productCounts.get(`${cat.name}::${subcategorySlug(name)}`) ?? 0;
+
+              {groups.length > 0 ? (
+                <ul className="adm-cat-groups">
+                  {groups.map((name, index) => {
+                    const count = countInGroup(selected, name);
                     return (
-                      <li key={subcategorySlug(name)}>
-                        {name}
-                        <span className="mut">
-                          {count === 0 ? " · no products" : ` · ${count}`}
+                      <li key={index} className="adm-cat-group">
+                        <span className="adm-cat-group-index" aria-hidden="true">
+                          {cardIndex(index)}
                         </span>
+                        <input
+                          className="fi"
+                          type="text"
+                          maxLength={MAX_SUBCATEGORY_LENGTH}
+                          value={name}
+                          aria-label={`${selected.name} group ${index + 1}`}
+                          placeholder="Group name"
+                          onChange={(event) => {
+                            const next = [...groups];
+                            next[index] = event.target.value;
+                            setGroups(next);
+                          }}
+                        />
+                        <span
+                          className={`adm-cat-group-count${count === 0 ? " is-empty" : ""}`}
+                        >
+                          {groupsDirty ? "unsaved" : productLabel(count)}
+                        </span>
+                        <button
+                          type="button"
+                          className="adm-cat-remove"
+                          aria-label={`Remove ${name || "group"}`}
+                          title="Remove group"
+                          onClick={() =>
+                            setGroups(groups.filter((_, pos) => pos !== index))
+                          }
+                        >
+                          ×
+                        </button>
                       </li>
                     );
                   })}
                 </ul>
-              ) : null}
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button
-                type="button"
-                className="ch"
-                disabled={isSubmitting || imagePending}
-                onClick={() => {
-                  setEditingId(cat.id);
-                  setEditorOpen(true);
-                  resetEditor(
-                    {
-                      name: cat.name,
-                      description: cat.description,
-                      imageUrl: cat.imageUrl || "",
-                      order: String(cat.order),
-                      active: cat.active,
-                    },
-                    categorySubcategories(cat)
-                  );
-                }}
-              >
-                Edit
+              ) : (
+                <div className="adm-cat-groups-empty">
+                  <b>No groups yet</b>
+                  <p>
+                    Add the first one above — for example “Leather Jackets”. A
+                    category needs at least one group before products can use it.
+                  </p>
+                </div>
+              )}
+
+              <div className="adm-cat-panel-foot">
+                <div
+                  className={`adm-cat-panel-status${groupsDirty ? " is-dirty" : ""}`}
+                  role="status"
+                >
+                  {groupsDirty
+                    ? "Unsaved changes"
+                    : normalizeSubcategories(selectedGroups).length === 0
+                      ? "No groups saved yet"
+                      : `${groupLabel(normalizeSubcategories(selectedGroups).length)} saved`}
+                </div>
+                <div className="adm-cat-panel-actions">
+                  {groupsDirty ? (
+                    <button
+                      type="button"
+                      className="ch"
+                      onClick={discardGroups}
+                      disabled={savingGroups}
+                    >
+                      Discard
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={saveGroups}
+                    disabled={!groupsDirty || savingGroups}
+                  >
+                    {savingGroups ? "Saving…" : "Save groups"}
+                  </button>
+                </div>
+              </div>
+              <FieldError message={panelError} />
+              <p className="adm-cat-hint">
+                Renaming a group moves its products to the new name. Removing a
+                group keeps its products on that label until you re-assign them
+                from the product editor.
+              </p>
+            </>
+          ) : (
+            <div className="adm-cat-empty">
+              <p>Create a category to start adding groups.</p>
+              <button type="button" className="btn" onClick={openCreate}>
+                Add category
               </button>
-              <button
-                type="button"
-                className="ch"
-                disabled={isSubmitting || imagePending}
-                onClick={() => setDeleteTarget(cat)}
-                style={{ color: "#991B1B", borderColor: "#FCA5A5" }}
-              >
-                Delete
-              </button>
             </div>
-          </div>
-          );
-        })}
-        {categories.length === 0 && <p className="adm-empty-catalog">No categories yet. Add one to get started.</p>}
-      </div>
-      {deleteTarget && <ConfirmCatalogDelete kind="category" name={deleteTarget.name} onDismiss={() => setDeleteTarget(null)} onConfirm={async () => {
-        await removeCategory(deleteTarget.id);
-        showToast("Category deleted");
-        void onRefresh().catch(() => showToast("Deleted. Refresh the list to see the change."));
-      }} />}
+          )}
+        </section>
       </div>
 
-      <section
-        className="adm-subcategory-manager"
-        id="manage-subcategories"
-        aria-labelledby="manage-subcategories-heading"
-      >
-        <div className="adm-catalog-toolbar">
-          <div>
-            <h2 id="manage-subcategories-heading">Manage subcategories</h2>
-            <p className="mut">
-              Pick a main category and edit its groups on their own — no need to
-              open the category editor. Renaming a group moves its products to
-              the new name automatically.
-            </p>
-          </div>
-        </div>
+      {/* Category editor ------------------------------------------------- */}
+      {editorOpen && (
+        <CatalogDialog
+          title={editingId ? "Edit category" : "Add category"}
+          busy={isSubmitting || imagePending}
+          onDismiss={() => setEditorOpen(false)}
+        >
+          <form
+            className="adm-editor adm-dialog-form"
+            onSubmit={handleSubmit(onSubmit)}
+            noValidate
+          >
+            <FieldLabel htmlFor="c-name" label="Category name" required />
+            <input
+              className={`fi ${errors.name ? "fi-err" : ""}`}
+              id="c-name"
+              type="text"
+              placeholder="e.g. Jackets"
+              {...register("name", {
+                validate: (value) =>
+                  Boolean(slugify(value)) ||
+                  "Enter a category name with letters or numbers.",
+              })}
+            />
+            <FieldError message={errors.name?.message} />
 
-        {managedCategory ? (
-          <div className="adm-subcategory-manager-body">
-            <label className="l" htmlFor="sc-cat">
-              Main category
-            </label>
-            <select
-              className="fi"
-              id="sc-cat"
-              value={managedCategory.id}
-              onChange={(event) => selectManagedCategory(event.target.value)}
-            >
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
+            <FieldLabel htmlFor="c-desc" label="Description" required />
+            <textarea
+              className={`fi ${errors.description ? "fi-err" : ""}`}
+              id="c-desc"
+              placeholder="Shown on the category page and category cards."
+              {...register("description", {
+                validate: (value) =>
+                  Boolean(value.trim()) || "Description is required.",
+              })}
+            />
+            <FieldError message={errors.description?.message} />
 
-            {managedNames.length > 0 ? (
-              <ul className="adm-subcategory-list" style={{ marginTop: 12 }}>
-                {managedNames.map((name, index) => {
-                  const count =
-                    productCounts.get(
-                      `${managedCategory.name}::${subcategorySlug(name)}`
-                    ) ?? 0;
-                  return (
-                    <li key={index} className="adm-subcategory-row">
+            <FieldLabel htmlFor="c-order" label="Display order" required />
+            <input
+              className={`fi ${errors.order ? "fi-err" : ""}`}
+              id="c-order"
+              type="number"
+              min="1"
+              {...register("order", {
+                required: "Display order is required.",
+                validate: (value) =>
+                  (Number.isInteger(Number(value)) && Number(value) >= 1) ||
+                  "Enter a whole number of at least 1.",
+              })}
+            />
+            <FieldError message={errors.order?.message} />
+
+            <div className="adm-subcategories">
+              <span className="l">
+                Subcategories<span className="req-star" aria-hidden="true"> *</span>
+              </span>
+              <p className="mut" style={{ margin: "0 0 8px", fontSize: 13 }}>
+                Add at least one group customers can browse. Example: Jackets →
+                Leather Jackets, Denim Jackets, Bomber Jackets, Winter Jackets.
+                You can also edit these later from the Subcategories panel on
+                this page.
+              </p>
+              <div className="adm-cat-add-row">
+                <input
+                  className="fi"
+                  id="c-new-sub"
+                  type="text"
+                  maxLength={MAX_SUBCATEGORY_LENGTH}
+                  value={formNewSubcategory}
+                  placeholder="e.g. Leather Jackets"
+                  aria-label="New subcategory name"
+                  onChange={(event) => {
+                    setFormNewSubcategory(event.target.value);
+                    setSubcategoryError("");
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
+                    addFormSubcategory();
+                  }}
+                />
+                <button
+                  type="button"
+                  className="ch"
+                  onClick={addFormSubcategory}
+                  disabled={formSubcategories.length >= MAX_SUBCATEGORIES}
+                >
+                  Add
+                </button>
+              </div>
+
+              {formSubcategories.length > 0 ? (
+                <ul className="adm-cat-groups is-compact">
+                  {formSubcategories.map((name, index) => (
+                    <li key={index} className="adm-cat-group">
+                      <span className="adm-cat-group-index" aria-hidden="true">
+                        {cardIndex(index)}
+                      </span>
                       <input
                         className="fi"
                         type="text"
                         maxLength={MAX_SUBCATEGORY_LENGTH}
                         value={name}
-                        aria-label={`${managedCategory.name} subcategory ${index + 1}`}
-                        placeholder="e.g. Leather Jackets"
+                        aria-label={`Subcategory ${index + 1}`}
+                        placeholder="Group name"
                         onChange={(event) =>
-                          editManagedNames(
-                            managedNames.map((item, position) =>
-                              position === index ? event.target.value : item
-                            )
-                          )
+                          renameFormSubcategory(index, event.target.value)
                         }
                       />
-                      <span className="adm-subcategory-count mut">
-                        {managedDirty ? "—" : `${count} product${count === 1 ? "" : "s"}`}
-                      </span>
                       <button
                         type="button"
-                        className="ch"
-                        onClick={() =>
-                          editManagedNames(
-                            managedNames.filter((_, position) => position !== index)
-                          )
-                        }
-                        style={{ color: "#991B1B", borderColor: "#FCA5A5" }}
+                        className="adm-cat-remove"
+                        aria-label={`Remove ${name || "subcategory"}`}
+                        title="Remove"
+                        onClick={() => removeFormSubcategory(index)}
                       >
-                        Remove
+                        ×
                       </button>
                     </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="mut" style={{ margin: "12px 0 0", fontSize: 13 }}>
-                This category has no subcategories yet. Add the first one below —
-                products cannot be saved in this category until it has one.
-              </p>
-            )}
-
-            <div className="adm-subcategory-manager-actions">
-              <button
-                type="button"
-                className="ch"
-                onClick={() => editManagedNames([...managedNames, ""])}
-                disabled={managedNames.length >= MAX_SUBCATEGORIES || managedSaving}
-              >
-                + Add subcategory
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={saveManagedSubcategories}
-                disabled={!managedDirty || managedSaving}
-                style={{ border: 0 }}
-              >
-                {managedSaving ? "Saving..." : "Save subcategories"}
-              </button>
-              {managedDirty ? (
-                <button
-                  type="button"
-                  className="ch"
-                  onClick={() => {
-                    setManagedDraft(null);
-                    setManagedError("");
-                  }}
-                  disabled={managedSaving}
-                >
-                  Discard changes
-                </button>
-              ) : null}
+                  ))}
+                </ul>
+              ) : (
+                <p className="mut" style={{ margin: "8px 0 0", fontSize: 13 }}>
+                  No groups added yet — this category cannot be saved without at
+                  least one.
+                </p>
+              )}
+              <FieldError message={subcategoryError} />
             </div>
 
-            <FieldError message={managedError} />
-            <p className="mut" style={{ margin: "8px 0 0", fontSize: 12 }}>
-              Removing a group keeps its products on that label until you assign
-              them to another group from the product editor.
-            </p>
-          </div>
-        ) : (
-          <p className="adm-empty-catalog">
-            Add a category first, then manage its subcategories here.
-          </p>
-        )}
-      </section>
+            <input
+              type="hidden"
+              {...register("imageUrl", {
+                validate: (value) =>
+                  Boolean(value.trim()) || "Add and apply a category image.",
+              })}
+            />
+            <CatalogImageField
+              key={editorVersion}
+              id="c-img"
+              label="Category image"
+              folder="categories"
+              value={image}
+              disabled={isSubmitting}
+              onBusy={setImagePending}
+              onChange={(url) =>
+                setValue("imageUrl", url, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
+            <FieldError message={errors.imageUrl?.message} />
+
+            <FieldLabel htmlFor="c-active" label="Visibility" required />
+            <select
+              className="fi"
+              id="c-active"
+              value={active ? "visible" : "hidden"}
+              onChange={(event) =>
+                setValue("active", event.target.value === "visible", {
+                  shouldDirty: true,
+                })
+              }
+            >
+              <option value="visible">Visible in shop and navigation</option>
+              <option value="hidden">Hidden</option>
+            </select>
+
+            <button
+              type="submit"
+              className="btn"
+              disabled={isSubmitting || imagePending}
+              style={{ width: "100%", justifyContent: "center", marginTop: 20 }}
+            >
+              {isSubmitting
+                ? "Saving..."
+                : editingId
+                  ? "Update category"
+                  : "Create category"}
+            </button>
+          </form>
+        </CatalogDialog>
+      )}
+
+      {deleteTarget && (
+        <ConfirmCatalogDelete
+          kind="category"
+          name={deleteTarget.name}
+          onDismiss={() => setDeleteTarget(null)}
+          onConfirm={async () => {
+            await removeCategory(deleteTarget.id);
+            showToast("Category deleted");
+            void onRefresh().catch(() =>
+              showToast("Deleted. Refresh the list to see the change.")
+            );
+          }}
+        />
+      )}
     </div>
   );
 }
