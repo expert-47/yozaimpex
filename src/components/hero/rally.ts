@@ -45,7 +45,12 @@ export async function createRally(
   const context = canvas.getContext("2d");
 
   const images: HTMLImageElement[] = [];
-  const tl = gsap.timeline({ paused: true, repeat: -1 });
+  // Phones get shorter swings and smaller close-ups so nothing leaves the frame.
+  const phone = window.matchMedia("(max-width: 699px)").matches;
+  const pose = phone
+    ? { batX: 640, batY: 260, batW: 215, windUp: 70, follow: -60, ballX: 660, ballY: 715, zoom: 6, soccerZoom: 2.8, stickW: 580, stickX: 250, stickY: 230, stickUp: 56 }
+    : { batX: 520, batY: 130, batW: 268, windUp: 95, follow: -105, ballX: 545, ballY: 650, zoom: 9, soccerZoom: 3.6, stickW: 720, stickX: 120, stickY: 110, stickUp: 72 };
+  const tl = gsap.timeline({ paused: true });
 
   function sprite(name: Name, width: number, ax = 0.5, ay = 0.5, z = 2, cls = "sprite") {
     const img = el(shake, cls, "img");
@@ -80,23 +85,23 @@ export async function createRally(
   const color = (at: number, value: string) => tl.to(root, { "--c": value, duration: 0.4 }, at);
 
   // 1. Cricket: the bat strikes the ball at the camera.
-  const bat = sprite("bat", 268, 0.93, 0.02, 3);
+  const bat = sprite("bat", pose.batW, 0.93, 0.02, 3);
   const cricketBall = sprite("cball", 130, 0.5, 0.5, 4);
-  tl.fromTo(bat, { autoAlpha: 1, x: 520, y: -700, rotation: 40 }, { y: 130, rotation: 95, duration: 0.9, ease: "back.out(1.4)" }, 0.1)
-    .to(bat, { rotation: 108, duration: 0.4, ease: "sine.inOut" }, 1.05)
+  tl.fromTo(bat, { autoAlpha: 1, x: pose.batX, y: -700, rotation: 40 }, { y: pose.batY, rotation: pose.windUp, duration: 0.9, ease: "back.out(1.4)" }, 0.1)
+    .to(bat, { rotation: pose.windUp + 10, duration: 0.4, ease: "sine.inOut" }, 1.05)
     .to(bat, { rotation: -18.7, duration: 0.25, ease: "power3.in" }, 1.45)
-    .to(bat, { rotation: -105, duration: 0.4, ease: "power3.out" }, 1.7)
+    .to(bat, { rotation: pose.follow, duration: 0.4, ease: "power3.out" }, 1.7)
     .to(bat, { y: -800, autoAlpha: 0, duration: 0.5, ease: "power2.in" }, 2.15);
-  fly(cricketBall, "cball", 130, { x: 1150, y: 250, scale: 0.35, rotation: 0 }, { x: 545, y: 650, scale: 1, rotation: -720 }, 0.6, 1.1, "power1.in");
-  hit(1.7, 540, 650);
-  fly(cricketBall, "cball", 130, { x: 545, y: 650, scale: 1 }, { x: 500, y: 500, scale: 9, rotation: 200 }, 1.7, 0.75);
+  fly(cricketBall, "cball", 130, { x: 1150, y: 250, scale: 0.35, rotation: 0 }, { x: pose.ballX, y: pose.ballY, scale: 1, rotation: -720 }, 0.6, 1.1, "power1.in");
+  hit(1.7, pose.ballX, pose.ballY);
+  fly(cricketBall, "cball", 130, { x: pose.ballX, y: pose.ballY, scale: 1 }, { x: 500, y: 500, scale: pose.zoom, rotation: 200 }, 1.7, 0.75);
   tl.set(cricketBall, { autoAlpha: 0 }, 2.48);
 
   // 2. Football: the ball comes back out of the camera into the gloves.
   color(2.4, "#9dff3c");
   const soccer = sprite("soccer", 330, 0.5, 0.5, 4);
   const gloves = sprite("gloves", 760, 0.5, 0.5, 3);
-  tl.fromTo(soccer, { autoAlpha: 1, x: 500, y: 500, scale: 3.6, rotation: 0 }, { scale: 0.8, y: 330, rotation: -300, duration: 1, ease: "power3.out", immediateRender: false }, 2.48)
+  tl.fromTo(soccer, { autoAlpha: 1, x: 500, y: 500, scale: pose.soccerZoom, rotation: 0 }, { scale: 0.8, y: 330, rotation: -300, duration: 1, ease: "power3.out", immediateRender: false }, 2.48)
     .fromTo(gloves, { autoAlpha: 1, x: 500, y: 1500, scale: 0.85, rotation: -8 }, { y: 680, rotation: 0, duration: 0.8, ease: "back.out(1.5)", immediateRender: false }, 2.75)
     .to(soccer, { y: 520, scale: 1, duration: 0.22, ease: "power3.in" }, 3.5);
   hit(3.72, 500, 520);
@@ -108,11 +113,11 @@ export async function createRally(
 
   // 3. Hockey: the stick sweeps and strikes.
   color(4.6, "#35c8ff");
-  const stick = sprite("stick", 720, 0.03, 0.03, 3);
+  const stick = sprite("stick", pose.stickW, 0.03, 0.03, 3);
   const hockeyBall = sprite("hball", 125, 0.5, 0.5, 4);
   fly(hockeyBall, "hball", 125, { x: 760, y: -150, scale: 1 }, { x: 775, y: 725, scale: 1 }, 4.75, 0.6, "bounce.out");
-  tl.fromTo(stick, { autoAlpha: 1, x: -700, y: -200, rotation: 20 }, { x: 120, y: 110, rotation: 30, duration: 0.65, ease: "power3.out", immediateRender: false }, 4.8)
-    .to(stick, { rotation: 72, duration: 0.4, ease: "power2.inOut" }, 5.5)
+  tl.fromTo(stick, { autoAlpha: 1, x: -700, y: -200, rotation: 20 }, { x: pose.stickX, y: pose.stickY, rotation: 30, duration: 0.65, ease: "power3.out", immediateRender: false }, 4.8)
+    .to(stick, { rotation: pose.stickUp, duration: 0.4, ease: "power2.inOut" }, 5.5)
     .to(stick, { rotation: 0, duration: 0.18, ease: "power3.in" }, 5.95)
     .to(stick, { rotation: -34, duration: 0.35, ease: "power3.out" }, 6.13);
   hit(6.13, 760, 725);
@@ -191,7 +196,6 @@ export async function createRally(
   function layout() {
     width = root.clientWidth;
     height = root.clientHeight;
-    const phone = window.matchMedia("(max-width: 699px)").matches;
     const portrait = window.matchMedia("(orientation: portrait)").matches;
     // Free space: the whole box on phones, above the text on portrait tablets, beside it otherwise.
     const [zx, zy, zw, zh] = phone
@@ -199,7 +203,7 @@ export async function createRally(
       : portrait
         ? [0, 90, width, height * 0.56]
         : [width * 0.46, 70, width * 0.53, height - 80];
-    scale = (Math.min(zw, zh) / 1000) * (phone ? 1.04 : 1);
+    scale = (Math.min(zw, zh) / 1000) * (phone ? 0.98 : 1);
     left = zx + (zw - 1000 * scale) / 2;
     top = zy + (zh - 1000 * scale) / 2;
     zone.style.transform = `translate(${left}px,${top}px) scale(${scale})`;
@@ -209,6 +213,17 @@ export async function createRally(
     context?.setTransform(ratio, 0, 0, ratio, 0, 0);
     draw();
   }
+
+  // Loop by rewinding and resetting every sprite. A plain GSAP repeat left the
+  // football and gloves hidden from the second pass onwards.
+  tl.eventCallback("onComplete", () => {
+    tl.pause(0).invalidate();
+    gsap.set(images, { autoAlpha: 0, x: 0, y: 0, scale: 1, rotation: 0 });
+    gsap.set([ring, flash], { opacity: 0 });
+    gsap.set(shake, { x: 0, y: 0 });
+    root.style.setProperty("--c", "#ffb547");
+    tl.play();
+  });
 
   await Promise.all(images.map((img) => img.decode().catch(() => {})));
   tl.eventCallback("onUpdate", draw);

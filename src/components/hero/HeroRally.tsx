@@ -12,6 +12,16 @@ export function HeroRally({ ready, onCaption }: { ready: boolean; onCaption: (te
   const root = useRef<HTMLDivElement>(null);
   const [rally, setRally] = useState<Rally | null>(null);
 
+  // The moves differ on phones, so rebuild when crossing that width.
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 699px)");
+    const sync = () => setPhone(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
   useEffect(() => {
     const node = root.current;
     if (!node) return;
@@ -30,7 +40,7 @@ export function HeroRally({ ready, onCaption }: { ready: boolean; onCaption: (te
       created?.destroy();
       setRally(null);
     };
-  }, [onCaption]);
+  }, [onCaption, phone]);
 
   useEffect(() => {
     const node = root.current;

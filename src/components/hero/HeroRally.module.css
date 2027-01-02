@@ -14,7 +14,7 @@
 .flash { inset: 0; opacity: 0; background: #fff; }
 
 @media (max-width: 699px) {
-  .root { -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent); }
+  .root { -webkit-mask-image: linear-gradient(transparent, #000 5%, #000 93%, transparent); mask-image: linear-gradient(transparent, #000 5%, #000 93%, transparent); }
   /* Filters are costly on phones. */
   .sprite, .ghost { filter: none; }
 }
