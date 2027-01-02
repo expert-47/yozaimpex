@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import { filterShopProducts, readShopFilters } from '../src/lib/shop-filters.ts';
 
 const products = [
-  { id: 'a', name: 'Training Gloves', description: 'Grip for wet conditions', category: 'Football', sizes: ['M'], colors: [{ name: 'Blue' }], price: 25, oldPrice: 40, stock: 2, featured: false },
+  { id: 'a', name: 'Training Gloves', description: 'Grip for wet conditions', category: 'Football', subcategory: 'Goalkeeping Gloves', sizes: ['M'], colors: [{ name: 'Blue' }], price: 25, oldPrice: 40, stock: 2, featured: false },
   { id: 'b', name: 'Match Ball', description: '', category: 'Football', sizes: ['5'], colors: [{ name: 'Blue' }], price: 45, stock: 0, featured: true, createdAt: '2026-03-01' },
   { id: 'c', name: 'Cricket Gloves', description: '', category: 'Cricket', sizes: ['S', 'L'], colors: [{ name: 'Black' }], price: 32, stock: 1, featured: false, createdAt: '2026-05-01' },
 ];
+products[1].subcategory = 'Match Balls';
+products[2].subcategory = 'Batting Gloves';
 const ids = (query) => filterShopProducts(products, readShopFilters(new URLSearchParams(query))).map(({ id }) => id);
 
 test('combines search, sport, price, stock and sale', () => {
@@ -28,4 +30,13 @@ test('sorts featured, price and date without mutating the input', () => {
 
 test('invalid numeric URL filters are ignored', () => {
   assert.deepEqual(ids('min=NaN&max=-5&sort=unknown'), ids(''));
+});
+
+test('filters by admin subcategory and ignores it when absent', () => {
+  assert.deepEqual(ids('sub=goalkeeping-gloves'), ['a']);
+  assert.deepEqual(ids('sub=Match+Balls'), ['b']);
+  assert.deepEqual(ids('cat=Football&sub=match-balls'), ['b']);
+  assert.deepEqual(ids('cat=Cricket&sub=match-balls'), []);
+  assert.deepEqual(ids('sub=nope'), []);
+  assert.equal(readShopFilters(new URLSearchParams('')).subcategory, '');
 });

@@ -16,6 +16,7 @@ import { formatPrice } from "@/lib/money";
 import { buildEnquiryHref } from "@/lib/product-enquiry";
 import { REVIEW_COMMENT_MAX_LENGTH } from "@/lib/review-utils";
 import { categoryPath } from "@/lib/site-config";
+import { normalizeSubcategoryName, subcategoryShopHref } from "@/lib/subcategories";
 import {
   fetchProductById,
   fetchProductReviews,
@@ -272,6 +273,20 @@ export function ProductDetailClient({
               >
                 {product.category}
               </Link>
+              {normalizeSubcategoryName(product.subcategory ?? "") ? (
+                <>
+                  {" / "}
+                  <Link
+                    href={subcategoryShopHref(
+                      product.category,
+                      normalizeSubcategoryName(product.subcategory ?? "")
+                    )}
+                    style={{ textDecoration: "underline" }}
+                  >
+                    {normalizeSubcategoryName(product.subcategory ?? "")}
+                  </Link>
+                </>
+              ) : null}
             </p>
             <h1 className="store-page-title">
               {product.name}

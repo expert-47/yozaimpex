@@ -7,6 +7,12 @@ import {
   getCategorySeo,
   productsForSubcategory,
 } from "@/lib/seo-taxonomy";
+import {
+  categorySubcategories,
+  productsForSubcategory as productsForAdminSubcategory,
+  subcategoryShopHref,
+  subcategorySlug,
+} from "@/lib/subcategories";
 import { fetchCategoriesServer, fetchProductsServer } from "@/lib/server-store";
 import { categorySlug } from "@/lib/site-config";
 import { slugify } from "@/lib/text-utils";
@@ -90,15 +96,33 @@ export default async function CategoryPage({ params }: PageProps) {
   const categoryProducts = products.filter(
     (p) => categorySlug(p.category) === slug,
   );
-  const subcategories = activeSubcategoriesForCategory(slug, products).map(
-    (sub) => ({
-      slug: sub.slug,
-      categorySlug: sub.categorySlug,
-      title: sub.title,
-      primaryKeyword: sub.primaryKeyword,
-      count: productsForSubcategory(sub, products).length,
-    }),
-  );
+  // Admin-managed subcategories come first (they are the shop's own groups),
+  // then any keyword landing pages that still have matching stock. Tiles with
+  // no products are hidden so customers never land on an empty page.
+  const adminSubcategories = categorySubcategories(resolved.catDoc)
+    .map((subName) => ({
+      slug: subcategorySlug(subName),
+      categorySlug: slug,
+      title: subName,
+      count: productsForAdminSubcategory(products, name, subName).length,
+      href: subcategoryShopHref(name, subName),
+    }))
+    .filter((sub) => sub.slug && sub.count > 0);
+  const subcategories = [
+    ...adminSubcategories,
+    ...activeSubcategoriesForCategory(slug, products)
+      .filter(
+        (sub) =>
+          !adminSubcategories.some((adminSub) => adminSub.slug === sub.slug),
+      )
+      .map((sub) => ({
+        slug: sub.slug,
+        categorySlug: sub.categorySlug,
+        title: sub.title,
+        primaryKeyword: sub.primaryKeyword,
+        count: productsForSubcategory(sub, products).length,
+      })),
+  ];
 
   return (
     <SeoLanding

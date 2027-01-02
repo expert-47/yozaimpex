@@ -7,6 +7,7 @@ import {
 } from "@/components/admin/AdminToolbar";
 import { useForm, useWatch } from "react-hook-form";
 import Image from "next/image";
+import Link from "next/link";
 import { CatalogImageField, checkCatalogImage, IMAGE_ACCEPT } from "./CatalogImageField";
 import { CatalogDialog, ConfirmCatalogDelete } from "./CatalogDialog";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
@@ -19,11 +20,16 @@ import {
   uploadMediaFile,
 } from "@/lib/store-service";
 import { formatPrice } from "@/lib/money";
+import {
+  categorySubcategories,
+  normalizeSubcategoryName,
+} from "@/lib/subcategories";
 import type { CategoryDoc, ProductSpec, StoreProduct } from "@/types/store";
 
 interface ProductFormValues {
   name: string;
   category: string;
+  subcategory: string;
   price: string;
   oldPrice: string;
   imageUrl: string;
@@ -55,6 +61,7 @@ function getDefaults(categories: CategoryDoc[]): ProductFormValues {
   return {
     name: "",
     category: categories[0]?.name || "Football",
+    subcategory: "",
     price: "99",
     oldPrice: "",
     imageUrl: "",
@@ -100,8 +107,20 @@ export function ProductsManager({
   });
 
   const primary = useWatch({ control, name: "imageUrl" });
+  const watchedCategory = useWatch({ control, name: "category" });
+  const watchedSubcategory = useWatch({ control, name: "subcategory" });
   const gallery = useWatch({ control, name: "galleryUrls" });
   const sizes = useWatch({ control, name: "sizes" });
+  // Subcategories belong to the selected category (managed under Categories).
+  const subcategoryOptions = (() => {
+    const names = categorySubcategories(
+      categories.find((cat) => cat.name === watchedCategory)
+    );
+    const current = normalizeSubcategoryName(watchedSubcategory ?? "");
+    if (current && !names.includes(current)) names.push(current);
+    return names;
+  })();
+
   const availableSizes = [...new Set(["One size", "XS", "S", "M", "L", "XL", "XXL", "XXXL", ...Array.from({ length: 18 }, (_, i) => String(i + 3)), "Size 3", "Size 4", "Size 5", "Size 6", "Size 7", "Harrow", "SH", ...Array.from({ length: 7 }, (_, i) => `UK ${i + 5}`), ...sizeOptions, ...sizes])];
 
   function resetEditor(values = getDefaults(categories)) {
@@ -145,6 +164,7 @@ export function ProductsManager({
           name: values.name.trim(),
           slug: slugify(values.name),
           category: values.category,
+          subcategory: normalizeSubcategoryName(values.subcategory) || undefined,
           price: Number.isFinite(priceNum) ? priceNum : 0,
           oldPrice:
             oldPriceNum && Number.isFinite(oldPriceNum)
@@ -187,6 +207,7 @@ export function ProductsManager({
     resetEditor({
       name: p.name,
       category: p.category,
+      subcategory: p.subcategory ?? "",
       price: String(p.price),
       oldPrice: p.oldPrice ? String(p.oldPrice) : "",
       imageUrl: p.imageUrl || "",
@@ -246,7 +267,11 @@ export function ProductsManager({
             <select
               className="fi"
               id="p-cat"
-              {...register("category", { required: "Category is required." })}
+              {...register("category", {
+                required: "Category is required.",
+                onChange: () =>
+                  setValue("subcategory", "", { shouldDirty: true }),
+              })}
             >
               {categories.map((cat) => (
                 <option key={cat.id} value={cat.name}>
@@ -265,6 +290,32 @@ export function ProductsManager({
             </select>
           </div>
         </div>
+
+        <FieldLabel htmlFor="p-sub" label="Subcategory" required />
+        <select
+          className={`fi ${errors.subcategory ? "fi-err" : ""}`}
+          id="p-sub"
+          {...register("subcategory", {
+            required: "Choose a subcategory.",
+          })}
+        >
+          <option value="">Select a subcategory</option>
+          {subcategoryOptions.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <FieldError message={errors.subcategory?.message} />
+        {subcategoryOptions.length === 0 ? (
+          <p className="mut" style={{ margin: 0, fontSize: 13 }}>
+            This category has no subcategories yet.{" "}
+            <Link href="/admin/categories#manage-subcategories">
+              Add subcategories
+            </Link>{" "}
+            before adding products to it.
+          </p>
+        ) : null}
 
         <div className="two-fields">
           <div>
@@ -403,7 +454,9 @@ export function ProductsManager({
               <div>
                 <b>{p.name}</b>
                 <div className="mut" style={{ fontSize: 13 }}>
-                  {p.category} · {formatPrice(p.price)} · Stock {p.stock ?? 25}
+                  {p.category}
+                  {p.subcategory ? ` / ${p.subcategory}` : ""} ·{" "}
+                  {formatPrice(p.price)} · Stock {p.stock ?? 25}
                 </div>
               </div>
             </div>

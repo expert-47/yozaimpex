@@ -47,7 +47,7 @@ export const ADMIN_SECTIONS: Record<
     href: "/admin/categories",
     heading: "Sport Categories",
     subtitle:
-      "Manage category cards, storefront visibility, accent themes, and ordering.",
+      "Create the categories in your shop and the subcategories customers browse inside each one — cards, visibility and order included.",
   },
   blogs: {
     label: "Blogs",

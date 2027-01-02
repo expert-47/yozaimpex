@@ -29,6 +29,7 @@ export interface CategoryDoc {
   gradientIndex: number;
   order: number;
   active: boolean;
+  subcategories: string[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -49,6 +50,7 @@ export interface StoreProduct {
   name: string;
   slug: string;
   category: string;
+  subcategory?: string;
   price: number;
   oldPrice?: number;
   imageUrl?: string;
