@@ -311,7 +311,7 @@ export function ProductsManager({
           <p className="mut" style={{ margin: 0, fontSize: 13 }}>
             This category has no subcategories yet.{" "}
             <Link href="/admin/categories#manage-subcategories">
-              Add one in Manage subcategories
+              Add subcategories
             </Link>{" "}
             before adding products to it.
           </p>

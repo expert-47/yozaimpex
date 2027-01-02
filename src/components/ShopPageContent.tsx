@@ -228,7 +228,7 @@ export function ShopPageContent({
     ...(filters.subcategory
       ? [
           {
-            label: `Type: ${
+            label: `Subcategory: ${
               subcategoryOptions.find(
                 ({ value }) => value === filters.subcategory,
               )?.label ?? filters.subcategory.replace(/-/g, " ")
@@ -353,13 +353,13 @@ export function ShopPageContent({
 
           {subcategoryOptions.length > 0 ? (
             <fieldset className="shop-filter-block">
-              <legend>Type</legend>
+              <legend>Subcategory</legend>
               <select
                 aria-label="Subcategory"
                 value={filters.subcategory}
                 onChange={(event) => set("sub", event.target.value)}
               >
-                <option value="">All types</option>
+                <option value="">All subcategories</option>
                 {subcategoryOptions.map(({ value, label }) => (
                   <option key={value} value={value}>
                     {label}

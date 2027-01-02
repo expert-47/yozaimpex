@@ -47,8 +47,8 @@ function cardIndex(position: number): string {
   return String(position + 1).padStart(2, "0");
 }
 
-function groupLabel(count: number): string {
-  return `${count} group${count === 1 ? "" : "s"}`;
+function subcategoryLabel(count: number): string {
+  return `${count} subcategor${count === 1 ? "y" : "ies"}`;
 }
 
 function productLabel(count: number): string {
@@ -98,19 +98,19 @@ export function CategoriesManager({
   const image = useWatch({ control, name: "imageUrl" });
 
   const selected = categories.find((cat) => cat.id === selectedId) ?? categories[0];
-  const selectedGroups = categorySubcategories(selected);
+  const savedSubcategories = categorySubcategories(selected);
   const draft = selected ? drafts[selected.id] : undefined;
-  const groups = draft ?? selectedGroups;
-  const groupsDirty =
+  const subcategories = draft ?? savedSubcategories;
+  const subcategoriesDirty =
     draft !== undefined &&
     JSON.stringify(normalizeSubcategories(draft)) !==
-      JSON.stringify(normalizeSubcategories(selectedGroups));
+      JSON.stringify(normalizeSubcategories(savedSubcategories));
 
   const activeCount = useMemo(
     () => categories.filter((cat) => cat.active).length,
     [categories]
   );
-  const groupCount = useMemo(
+  const subcategoryCount = useMemo(
     () =>
       categories.reduce(
         (total, category) => total + categorySubcategories(category).length,
@@ -138,7 +138,7 @@ export function CategoriesManager({
     return counts;
   }, [products]);
 
-  const ungroupedProducts = useMemo(
+  const productsWithoutSubcategory = useMemo(
     () =>
       products.filter(
         (product) => !normalizeSubcategoryName(product.subcategory ?? "")
@@ -146,7 +146,7 @@ export function CategoriesManager({
     [products]
   );
 
-  /** Drop the unsaved group edits for one category. */
+  /** Drop the unsaved subcategory edits for one category. */
   function clearDraft(categoryId: string) {
     setDrafts((current) => {
       if (!(categoryId in current)) return current;
@@ -156,7 +156,7 @@ export function CategoriesManager({
     });
   }
 
-  function countInGroup(category: CategoryDoc | undefined, name: string): number {
+  function countInSubcategory(category: CategoryDoc | undefined, name: string): number {
     if (!category) return 0;
     return productCounts.get(`${category.name}::${subcategorySlug(name)}`) ?? 0;
   }
@@ -177,11 +177,11 @@ export function CategoriesManager({
   function addFormSubcategory() {
     const name = normalizeSubcategoryName(formNewSubcategory);
     if (!name) {
-      setSubcategoryError("Type a group name first, for example Leather Jackets.");
+      setSubcategoryError("Type a subcategory name first, for example Leather Jackets.");
       return;
     }
     if (formSubcategories.length >= MAX_SUBCATEGORIES) {
-      setSubcategoryError(`That is the maximum of ${MAX_SUBCATEGORIES} groups.`);
+      setSubcategoryError(`That is the maximum of ${MAX_SUBCATEGORIES} subcategories.`);
       return;
     }
     if (
@@ -237,7 +237,7 @@ export function CategoriesManager({
     const cleaned = normalizeSubcategories(formSubcategories);
     if (cleaned.length === 0) {
       setSubcategoryError(
-        "Add at least one group (for example Leather Jackets) before saving."
+        "Add at least one subcategory (for example Leather Jackets) before saving."
       );
       return;
     }
@@ -282,7 +282,7 @@ export function CategoriesManager({
     setPanelError("");
   }
 
-  function setGroups(next: string[]) {
+  function setSubcategoryDraft(next: string[]) {
     if (!selected) return;
     setPanelError("");
     setDrafts((current) => ({ ...current, [selected.id]: next }));
@@ -292,26 +292,26 @@ export function CategoriesManager({
     if (!selected) return;
     const name = normalizeSubcategoryName(newGroupName);
     if (!name) {
-      setPanelError("Type a group name first, for example Leather Jackets.");
+      setPanelError("Type a subcategory name first, for example Leather Jackets.");
       return;
     }
-    if (groups.length >= MAX_SUBCATEGORIES) {
-      setPanelError(`That is the maximum of ${MAX_SUBCATEGORIES} groups.`);
+    if (subcategories.length >= MAX_SUBCATEGORIES) {
+      setPanelError(`That is the maximum of ${MAX_SUBCATEGORIES} subcategories.`);
       return;
     }
-    if (groups.some((item) => subcategorySlug(item) === subcategorySlug(name))) {
-      setPanelError(`“${name}” is already a group in ${selected.name}.`);
+    if (subcategories.some((item) => subcategorySlug(item) === subcategorySlug(name))) {
+      setPanelError(`“${name}” is already a subcategory of ${selected.name}.`);
       return;
     }
-    setGroups([...groups, name]);
+    setSubcategoryDraft([...subcategories, name]);
     setNewGroupName("");
   }
 
   function saveGroups() {
     if (!selected || savingGroups) return;
-    const names = normalizeSubcategories(groups);
+    const names = normalizeSubcategories(subcategories);
     if (names.length === 0) {
-      setPanelError("Add at least one group to this category.");
+      setPanelError("Add at least one subcategory to this category.");
       return;
     }
     setSavingGroups(true);
@@ -324,7 +324,7 @@ export function CategoriesManager({
         showToast(`Groups saved for ${selected.name} ✓`);
       } catch (err) {
         setPanelError(
-          err instanceof Error ? err.message : "Could not save groups."
+          err instanceof Error ? err.message : "Could not save subcategories."
         );
       } finally {
         setSavingGroups(false);
@@ -345,8 +345,8 @@ export function CategoriesManager({
         <AdminStatGrid label="Category summary">
           <AdminStat title="Categories" value={categories.length} />
           <AdminStat title="Live in shop" value={activeCount} />
-          <AdminStat title="Product groups" value={groupCount} />
-          <AdminStat title="Products with no group" value={ungroupedProducts} />
+          <AdminStat title="Subcategories" value={subcategoryCount} />
+          <AdminStat title="Products without subcategory" value={productsWithoutSubcategory} />
         </AdminStatGrid>
       </div>
 
@@ -354,21 +354,22 @@ export function CategoriesManager({
         <li>
           <b>1</b>
           <span>
-            Create a category with at least one group — it becomes a card on the
-            home page and a page in the shop.
+            Create a category with at least one subcategory — it becomes a card
+            on the home page and a page in the shop.
           </span>
         </li>
         <li>
           <b>2</b>
           <span>
-            Add more groups here for customers to browse, like Jackets → Leather,
-            Denim, Bomber.
+            Add more subcategories here for customers to browse, like Jackets →
+            Leather, Denim, Bomber.
           </span>
         </li>
         <li>
           <b>3</b>
           <span>
-            Every product picks a category and one of its groups when you add it.
+            Every product picks a category and one of its subcategories when you
+            add it.
           </span>
         </li>
       </ol>
@@ -382,7 +383,7 @@ export function CategoriesManager({
               <p className="mut">
                 {categories.length === 0
                   ? "Nothing here yet — create your first category."
-                  : `${categories.length} ${categories.length === 1 ? "category" : "categories"} · pick one to edit its groups`}
+                  : `${categories.length} ${categories.length === 1 ? "category" : "categories"} · pick one to edit its subcategories`}
               </p>
             </div>
             <button type="button" className="btn adm-cat-add" onClick={openCreate}>
@@ -406,7 +407,7 @@ export function CategoriesManager({
                       type="button"
                       className="adm-cat-select"
                       aria-pressed={isSelected}
-                      aria-controls="adm-cat-groups"
+                      aria-controls="manage-subcategories"
                       onClick={() => selectCategory(category.id)}
                     >
                       <span className="adm-cat-index" aria-hidden="true">
@@ -415,7 +416,7 @@ export function CategoriesManager({
                       <span className="adm-cat-body">
                         <span className="adm-cat-name">{category.name}</span>
                         <span className="adm-cat-meta">
-                          /{category.slug} · {groupLabel(names.length)} ·{" "}
+                          /{category.slug} · {subcategoryLabel(names.length)} ·{" "}
                           {productLabel(totalProducts)}
                         </span>
                         {names.length > 0 ? (
@@ -434,7 +435,7 @@ export function CategoriesManager({
                         ) : (
                           <span className="adm-cat-tags">
                             <span className="adm-cat-tag is-empty">
-                              No groups yet
+                              No subcategories yet
                             </span>
                           </span>
                         )}
@@ -480,7 +481,7 @@ export function CategoriesManager({
         {/* Group panel --------------------------------------------------- */}
         <section
           className="adm-cat-panel"
-          id="adm-cat-groups"
+          id="manage-subcategories"
           aria-labelledby="adm-cat-panel-heading"
         >
           {selected ? (
@@ -489,14 +490,14 @@ export function CategoriesManager({
                 <span className="adm-cat-kicker">Subcategories</span>
                 <h2 id="adm-cat-panel-heading">{selected.name}</h2>
                 <p className="mut">
-                  Groups customers can browse inside this category. Every product
-                  in {selected.name} must belong to one group.
+                  Subcategories customers can browse inside this category. Every
+                  product in {selected.name} must belong to one subcategory.
                 </p>
               </header>
 
               <div className="adm-cat-add-group">
                 <label className="l" htmlFor="adm-new-group">
-                  Add a group
+                  Add a subcategory
                 </label>
                 <div className="adm-cat-add-row">
                   <input
@@ -520,17 +521,17 @@ export function CategoriesManager({
                     type="button"
                     className="btn adm-cat-add-group-btn"
                     onClick={addGroup}
-                    disabled={groups.length >= MAX_SUBCATEGORIES}
+                    disabled={subcategories.length >= MAX_SUBCATEGORIES}
                   >
                     Add
                   </button>
                 </div>
               </div>
 
-              {groups.length > 0 ? (
+              {subcategories.length > 0 ? (
                 <ul className="adm-cat-groups">
-                  {groups.map((name, index) => {
-                    const count = countInGroup(selected, name);
+                  {subcategories.map((name, index) => {
+                    const count = countInSubcategory(selected, name);
                     return (
                       <li key={index} className="adm-cat-group">
                         <span className="adm-cat-group-index" aria-hidden="true">
@@ -541,26 +542,26 @@ export function CategoriesManager({
                           type="text"
                           maxLength={MAX_SUBCATEGORY_LENGTH}
                           value={name}
-                          aria-label={`${selected.name} group ${index + 1}`}
+                          aria-label={`${selected.name} subcategory ${index + 1}`}
                           placeholder="Group name"
                           onChange={(event) => {
-                            const next = [...groups];
+                            const next = [...subcategories];
                             next[index] = event.target.value;
-                            setGroups(next);
+                            setSubcategoryDraft(next);
                           }}
                         />
                         <span
                           className={`adm-cat-group-count${count === 0 ? " is-empty" : ""}`}
                         >
-                          {groupsDirty ? "unsaved" : productLabel(count)}
+                          {subcategoriesDirty ? "unsaved" : productLabel(count)}
                         </span>
                         <button
                           type="button"
                           className="adm-cat-remove"
-                          aria-label={`Remove ${name || "group"}`}
-                          title="Remove group"
+                          aria-label={`Remove ${name || "subcategory"}`}
+                          title="Remove subcategory"
                           onClick={() =>
-                            setGroups(groups.filter((_, pos) => pos !== index))
+                            setSubcategoryDraft(subcategories.filter((_, pos) => pos !== index))
                           }
                         >
                           ×
@@ -571,27 +572,28 @@ export function CategoriesManager({
                 </ul>
               ) : (
                 <div className="adm-cat-groups-empty">
-                  <b>No groups yet</b>
+                  <b>No subcategories yet</b>
                   <p>
                     Add the first one above — for example “Leather Jackets”. A
-                    category needs at least one group before products can use it.
+                    category needs at least one subcategory before products can use
+                    it.
                   </p>
                 </div>
               )}
 
               <div className="adm-cat-panel-foot">
                 <div
-                  className={`adm-cat-panel-status${groupsDirty ? " is-dirty" : ""}`}
+                  className={`adm-cat-panel-status${subcategoriesDirty ? " is-dirty" : ""}`}
                   role="status"
                 >
-                  {groupsDirty
+                  {subcategoriesDirty
                     ? "Unsaved changes"
-                    : normalizeSubcategories(selectedGroups).length === 0
-                      ? "No groups saved yet"
-                      : `${groupLabel(normalizeSubcategories(selectedGroups).length)} saved`}
+                    : normalizeSubcategories(savedSubcategories).length === 0
+                      ? "No subcategories saved yet"
+                      : `${subcategoryLabel(normalizeSubcategories(savedSubcategories).length)} saved`}
                 </div>
                 <div className="adm-cat-panel-actions">
-                  {groupsDirty ? (
+                  {subcategoriesDirty ? (
                     <button
                       type="button"
                       className="ch"
@@ -605,22 +607,22 @@ export function CategoriesManager({
                     type="button"
                     className="btn"
                     onClick={saveGroups}
-                    disabled={!groupsDirty || savingGroups}
+                    disabled={!subcategoriesDirty || savingGroups}
                   >
-                    {savingGroups ? "Saving…" : "Save groups"}
+                    {savingGroups ? "Saving…" : "Save subcategories"}
                   </button>
                 </div>
               </div>
               <FieldError message={panelError} />
               <p className="adm-cat-hint">
-                Renaming a group moves its products to the new name. Removing a
-                group keeps its products on that label until you re-assign them
-                from the product editor.
+                Renaming a subcategory moves its products to the new name.
+                Removing one keeps its products on that label until you re-assign
+                them from the product editor.
               </p>
             </>
           ) : (
             <div className="adm-cat-empty">
-              <p>Create a category to start adding groups.</p>
+              <p>Create a category to start adding subcategories.</p>
               <button type="button" className="btn" onClick={openCreate}>
                 Add category
               </button>
@@ -687,7 +689,7 @@ export function CategoriesManager({
                 Subcategories<span className="req-star" aria-hidden="true"> *</span>
               </span>
               <p className="mut" style={{ margin: "0 0 8px", fontSize: 13 }}>
-                Add at least one group customers can browse. Example: Jackets →
+                Add at least one subcategory customers can browse. Example: Jackets →
                 Leather Jackets, Denim Jackets, Bomber Jackets, Winter Jackets.
                 You can also edit these later from the Subcategories panel on
                 this page.
@@ -753,8 +755,8 @@ export function CategoriesManager({
                 </ul>
               ) : (
                 <p className="mut" style={{ margin: "8px 0 0", fontSize: 13 }}>
-                  No groups added yet — this category cannot be saved without at
-                  least one.
+                  No subcategories added yet — this category cannot be saved
+                  without at least one.
                 </p>
               )}
               <FieldError message={subcategoryError} />

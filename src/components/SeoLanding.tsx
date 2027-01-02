@@ -69,7 +69,7 @@ export function SeoLanding({
         <section className="sec" aria-labelledby="subcategories-heading">
           <div className="sh">
             <h2 id="subcategories-heading" className="type-section-title">
-              Shop by category
+              Shop by subcategory
             </h2>
           </div>
           <div className="tiles" style={{ padding: 0 }}>
