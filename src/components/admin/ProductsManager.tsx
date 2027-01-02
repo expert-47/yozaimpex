@@ -7,6 +7,7 @@ import {
 } from "@/components/admin/AdminToolbar";
 import { useForm, useWatch } from "react-hook-form";
 import Image from "next/image";
+import Link from "next/link";
 import { CatalogImageField, checkCatalogImage, IMAGE_ACCEPT } from "./CatalogImageField";
 import { CatalogDialog, ConfirmCatalogDelete } from "./CatalogDialog";
 import { FieldError, FieldLabel } from "@/components/FormPrimitives";
@@ -290,22 +291,31 @@ export function ProductsManager({
           </div>
         </div>
 
-        <FieldLabel htmlFor="p-sub" label="Subcategory" />
-        {subcategoryOptions.length > 0 ? (
-          <select className="fi" id="p-sub" {...register("subcategory")}>
-            <option value="">No subcategory</option>
-            {subcategoryOptions.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        ) : (
+        <FieldLabel htmlFor="p-sub" label="Subcategory" required />
+        <select
+          className={`fi ${errors.subcategory ? "fi-err" : ""}`}
+          id="p-sub"
+          {...register("subcategory", {
+            required: "Choose a subcategory.",
+          })}
+        >
+          <option value="">Select a subcategory</option>
+          {subcategoryOptions.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <FieldError message={errors.subcategory?.message} />
+        {subcategoryOptions.length === 0 ? (
           <p className="mut" style={{ margin: 0, fontSize: 13 }}>
-            No subcategories for this category yet. Add them under Categories
-            to group products for customers.
+            This category has no subcategories yet.{" "}
+            <Link href="/admin/categories#manage-subcategories">
+              Add one in Manage subcategories
+            </Link>{" "}
+            before adding products to it.
           </p>
-        )}
+        ) : null}
 
         <div className="two-fields">
           <div>

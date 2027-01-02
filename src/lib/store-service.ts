@@ -37,6 +37,7 @@ import { slugify } from "@/lib/text-utils";
 import {
   normalizeSubcategories,
   normalizeSubcategoryName,
+  subcategorySlug,
 } from "@/lib/subcategories";
 import { createClient } from "@/utils/supabase/client";
 
@@ -334,11 +335,45 @@ export async function fetchProductById(id: string): Promise<StoreProduct | null>
   return fallbackProducts().find((p) => p.id === id) ?? null;
 }
 
+const SUBCATEGORY_MIGRATION_HINT =
+  "Subcategories are not enabled in the database yet. Run supabase/subcategories-migration.sql in the Supabase SQL Editor, then try again.";
+
+/**
+ * When an admin renames a subcategory, keep the products that were in it.
+ * Matching is positional: row 2 of the old list is row 2 of the new list, which
+ * is how the editors present the list. Errors are ignored so a rename in one
+ * group never blocks saving the category.
+ */
+async function propagateSubcategoryRenames(
+  supabase: ReturnType<typeof createClient>,
+  categoryName: string,
+  previous: string[],
+  next: string[]
+): Promise<void> {
+  const pairs = Math.min(previous.length, next.length);
+  for (let index = 0; index < pairs; index++) {
+    const from = previous[index];
+    const to = next[index];
+    if (subcategorySlug(from) === subcategorySlug(to)) continue;
+    try {
+      await supabase
+        .from("products")
+        .update({ subcategory: to })
+        .eq("category", categoryName)
+        .eq("subcategory", from);
+    } catch {
+      // Best effort only — the admin can re-assign the group per product.
+    }
+  }
+}
+
 export async function saveProduct(
   product: Omit<StoreProduct, "id" | "createdAt" | "updatedAt">,
   existingId?: string
 ): Promise<string> {
   if (!product.imageUrl?.trim()) throw new Error("A primary product image is required.");
+  const subcategory = normalizeSubcategoryName(product.subcategory ?? "");
+  if (!subcategory) throw new Error("Choose a subcategory for this product.");
   const supabase = createClient();
   const id = existingId || crypto.randomUUID();
   const now = new Date().toISOString();
@@ -347,7 +382,7 @@ export async function saveProduct(
     name: product.name,
     slug: product.slug || slugify(product.name),
     category: product.category,
-    subcategory: normalizeSubcategoryName(product.subcategory ?? "") || null,
+    subcategory,
     price: product.price,
     old_price: product.oldPrice ?? null,
     image_url: product.imageUrl ?? null,
@@ -365,18 +400,19 @@ export async function saveProduct(
     featured: product.featured,
     updated_at: now,
   };
-  const pending: Record<string, unknown> = { ...row };
-  let { error } = await supabase.from("products").upsert(pending, { onConflict: "id" });
-  for (const column of ["subcategory", "specs"] as const) {
-    if (!error || !(column in pending)) continue;
-    if (!new RegExp(column, "i").test(error.message)) continue;
-    // Database not migrated yet (see supabase/subcategories-migration.sql and
-    // supabase/seo-migration.sql): retry without the newer column so product
-    // saving never breaks.
-    delete pending[column];
+  let { error } = await supabase.from("products").upsert(row, { onConflict: "id" });
+  if (error && /subcategor/i.test(error.message)) {
+    // A subcategory is required now, so never save the product without one.
+    throw new Error(SUBCATEGORY_MIGRATION_HINT);
+  }
+  if (error && /specs/i.test(error.message)) {
+    // Database not migrated yet (see supabase/seo-migration.sql): retry
+    // without the specs column so product saving never breaks.
+    const rowWithoutSpecs: Record<string, unknown> = { ...row };
+    delete rowWithoutSpecs.specs;
     ({ error } = await supabase
       .from("products")
-      .upsert(pending, { onConflict: "id" }));
+      .upsert(rowWithoutSpecs, { onConflict: "id" }));
   }
   if (error) throw new Error(error.message);
   return id;
@@ -411,6 +447,10 @@ export async function saveCategory(
   if (!category.name.trim() || !category.description.trim() || !Number.isInteger(category.order) || category.order < 1 || typeof category.active !== "boolean") {
     throw new Error("Complete all category fields before saving.");
   }
+  const subcategories = normalizeSubcategories(category.subcategories);
+  if (subcategories.length === 0) {
+    throw new Error("Add at least one subcategory to this category.");
+  }
   const supabase = createClient();
   const slug = category.slug || slugify(category.name);
   const id = existingId || slug;
@@ -429,23 +469,92 @@ export async function saveCategory(
     gradient_index: accentIndex,
     sort_order: category.order,
     active: category.active,
-    subcategories: normalizeSubcategories(category.subcategories),
+    subcategories,
     updated_at: new Date().toISOString(),
   };
-  let { error } = await supabase
+  const previous = existingId
+    ? await fetchCategorySubcategories(supabase, existingId)
+    : null;
+  const { error } = await supabase
     .from("categories")
     .upsert(row, { onConflict: "id" });
-  if (error && /subcategor/i.test(error.message)) {
-    // Database not migrated yet (see supabase/subcategories-migration.sql):
-    // retry without the column so category saving never breaks.
-    const rowWithoutSubcategories: Record<string, unknown> = { ...row };
-    delete rowWithoutSubcategories.subcategories;
-    ({ error } = await supabase
-      .from("categories")
-      .upsert(rowWithoutSubcategories, { onConflict: "id" }));
+  if (error) {
+    if (/subcategor/i.test(error.message)) throw new Error(SUBCATEGORY_MIGRATION_HINT);
+    throw new Error(error.message);
   }
-  if (error) throw new Error(error.message);
+  if (previous && previous.name === category.name) {
+    await propagateSubcategoryRenames(
+      supabase,
+      category.name,
+      previous.subcategories,
+      subcategories
+    );
+  }
   return id;
+}
+
+/** Read one category's stored name + subcategory list (null when unavailable). */
+async function fetchCategorySubcategories(
+  supabase: ReturnType<typeof createClient>,
+  categoryId: string
+): Promise<{ name: string; subcategories: string[] } | null> {
+  try {
+    const { data, error } = await supabase
+      .from("categories")
+      .select("name,subcategories")
+      .eq("id", categoryId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      name: String(data.name ?? ""),
+      subcategories: normalizeSubcategories(data.subcategories),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Save only a category's subcategories. Used by the standalone subcategory
+ * manager so admins can group products without opening the category editor.
+ */
+export async function saveSubcategories(
+  categoryId: string,
+  subcategories: string[]
+): Promise<string[]> {
+  const names = normalizeSubcategories(subcategories);
+  if (names.length === 0) {
+    throw new Error("Add at least one subcategory to this category.");
+  }
+  const supabase = createClient();
+  const previous = await fetchCategorySubcategories(supabase, categoryId);
+  if (!previous) {
+    throw new Error(
+      "This category is not stored in the database yet. Save the category first, then manage its subcategories."
+    );
+  }
+  const { data, error } = await supabase
+    .from("categories")
+    .update({
+      subcategories: names,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", categoryId)
+    .select("id");
+  if (error) {
+    if (/subcategor/i.test(error.message)) throw new Error(SUBCATEGORY_MIGRATION_HINT);
+    throw new Error(error.message);
+  }
+  if (!data || data.length === 0) {
+    throw new Error("That category could not be updated. Refresh and try again.");
+  }
+  await propagateSubcategoryRenames(
+    supabase,
+    previous.name,
+    previous.subcategories,
+    names
+  );
+  return names;
 }
 
 export async function removeCategory(id: string): Promise<void> {
@@ -904,7 +1013,6 @@ export async function seedInitialCatalogAndContent(): Promise<{
     gradient_index: c.gradientIndex,
     sort_order: c.order,
     active: c.active,
-    subcategories: c.subcategories,
     updated_at: now,
   }));
   const { error: catErr } = await supabase
@@ -918,7 +1026,6 @@ export async function seedInitialCatalogAndContent(): Promise<{
     name: p.name,
     slug: p.slug,
     category: p.category,
-    subcategory: p.subcategory ?? null,
     price: p.price,
     old_price: p.oldPrice ?? null,
     image_url: p.imageUrl ?? null,
